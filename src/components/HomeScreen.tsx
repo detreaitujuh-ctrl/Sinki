@@ -311,22 +311,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const homeTickerTrackRef = useConstantTickerSpeed(26);
 
   const tapCountRef = useRef(0);
-  const tapTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [logoTapCount, setLogoTapCount] = useState(0);
+
+  useEffect(() => {
+    return () => {
+      if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
+    };
+  }, []);
 
   const handleLogoTap = () => {
-    tapCountRef.current += 1;
+    const nextCount = tapCountRef.current + 1;
+    tapCountRef.current = nextCount;
+
     if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
     tapTimerRef.current = setTimeout(() => {
       tapCountRef.current = 0;
-    }, 2500);
+      setLogoTapCount(0);
+    }, 3000);
 
-    if (tapCountRef.current >= 5) {
+    if (nextCount >= 5) {
+      if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
       tapCountRef.current = 0;
+      setLogoTapCount(0);
       onOpenOwnerPin?.();
-    } else if (tapCountRef.current === 3) {
-      onShowToast('2 ketukan lagi untuk Portal Owner...');
-    } else if (tapCountRef.current === 4) {
-      onShowToast('1 ketukan lagi...');
+    } else {
+      setLogoTapCount(nextCount);
     }
   };
 
@@ -413,7 +423,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             className="pointer-events-auto absolute bottom-4 right-4 z-10 p-2 rounded-[8px] sinki-arch-bar backdrop-blur-md border text-white/80 hover:text-white transition-all shadow-md active:scale-95"
             title={isMuted ? 'Nyalakan Suara Video' : 'Matikan Suara Video'}
           >
-            {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} className="text-amber-400" />}
+            {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} className="text-[var(--arch-text-accent-bright)]" />}
           </button>
         )}
       </div>
@@ -421,15 +431,34 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* LAYER 1 (TERDEPAN / Z-20): TOP BAR MELAYANG ELEGAN */}
       <header className="relative z-20 flex items-center justify-between pt-2 sm:pt-2.5 pb-1 shrink-0">
         {/* Top-Left: Pure Typography "SINKI" (Ketuk 5x membuka PIN Owner) */}
-        <div
+        <button
+          type="button"
           onClick={handleLogoTap}
-          className="flex items-center select-none py-0.5 px-1 cursor-pointer active:scale-95 transition-transform"
+          className="relative flex flex-col items-start select-none touch-manipulation py-1.5 px-2 -ml-2 cursor-pointer active:scale-95 transition-transform focus:outline-none"
           title="SINKI Parfums (Ketuk 5x untuk Portal Owner)"
+          aria-label="SINKI Parfums"
         >
-          <span className="font-heading text-2xl sm:text-3xl font-bold tracking-[0.22em] text-[var(--arch-gold)] uppercase transition-colors duration-200 drop-shadow-[0_2px_10px_rgba(0,0,0,0.92)]">
+          <span className="font-heading text-2xl sm:text-3xl font-bold tracking-[0.22em] text-[var(--arch-gold)] uppercase transition-colors duration-200 drop-shadow-[0_2px_10px_rgba(0,0,0,0.92)] leading-none">
             SINKI
           </span>
-        </div>
+          {logoTapCount >= 2 && (
+            <span
+              className="pointer-events-none flex items-center gap-1 mt-1 pl-0.5"
+              aria-hidden="true"
+            >
+              {[1, 2, 3, 4, 5].map((step) => (
+                <span
+                  key={step}
+                  className={`h-1 rounded-full transition-all duration-150 ${
+                    step <= logoTapCount
+                      ? 'w-2.5 bg-[var(--arch-gold-bright)] shadow-[0_0_6px_var(--arch-glow-tl)]'
+                      : 'w-1 bg-white/30'
+                  }`}
+                />
+              ))}
+            </span>
+          )}
+        </button>
 
         {/* Top-Right: 3-line hamburger menu button ("Garis 3" Selaras dengan Warna Tema Aktif SINKI) */}
         <button
@@ -470,7 +499,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <img
                 src={activeBottles[activeBottleIdx]}
                 alt={`SINKI Eau De Parfum Edition ${activeBottleIdx + 1}`}
-                className="max-h-[195px] sm:max-h-[225px] w-auto max-w-[80%] object-contain select-none filter drop-shadow-[0_12px_22px_rgba(0,0,0,0.85)] drop-shadow-[0_0_15px_rgba(223,183,108,0.18)]"
+                className="max-h-[195px] sm:max-h-[225px] w-auto max-w-[80%] object-contain select-none filter drop-shadow-[0_12px_22px_rgba(0,0,0,0.85)] drop-shadow-[0_0_15px_var(--arch-glow-tl-mid)]"
                 draggable={false}
               />
             </div>
@@ -486,7 +515,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       onClick={() => selectBottle(idx)}
                       className={`transition-all duration-300 rounded-full ${
                         isActive
-                          ? 'w-4 h-1.5 bg-gradient-to-r from-[#DFB76C] to-[#F0DFB6] shadow-[0_0_8px_rgba(223,183,108,0.7)]'
+                          ? 'w-4 h-1.5 bg-[var(--arch-gold-bright)] shadow-[0_0_8px_var(--arch-glow-tl)]'
                           : 'w-1.5 h-1.5 bg-white/25 hover:bg-white/50'
                       }`}
                       aria-label={`Lihat Botol #${idx + 1}`}

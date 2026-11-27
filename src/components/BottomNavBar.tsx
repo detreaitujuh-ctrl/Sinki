@@ -15,7 +15,7 @@ interface BottomNavBarProps {
 
 const Botanical3DNavIcon: React.FC<{ id: TabType; isActive: boolean }> = ({ id, isActive }) => {
   const glowClass = isActive
-    ? 'drop-shadow-[0_2px_8px_rgba(255,244,200,0.65)] scale-[1.06]'
+    ? 'drop-shadow-[0_2px_8px_rgba(232,255,242,0.58)] scale-[1.06]'
     : 'drop-shadow-[0_2px_5px_rgba(0,0,0,0.75)] opacity-95 group-hover:opacity-100';
 
   switch (id) {
@@ -178,9 +178,9 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
           style={{
             background:
               'linear-gradient(180deg, rgba(10, 26, 16, 0.72) 0%, rgba(5, 14, 9, 0.86) 100%)',
-            borderColor: 'rgba(229, 210, 154, 0.58)',
+            borderColor: 'rgba(184, 245, 208, 0.34)',
             boxShadow:
-              '0 10px 26px rgba(0, 0, 0, 0.74), inset 0 1px 0 0 rgba(255, 248, 224, 0.34)',
+              '0 10px 26px rgba(0, 0, 0, 0.74), inset 0 1px 0 0 rgba(255, 255, 255, 0.24)',
           }}
         >
           {navItems.map((item) => {
@@ -196,15 +196,15 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                   isActive
                     ? {
                         background:
-                          'radial-gradient(96% 96% at 50% 0%, rgba(235, 214, 152, 0.24) 0%, rgba(235, 214, 152, 0.08) 54%, rgba(10, 28, 17, 0.65) 100%)',
+                          'radial-gradient(96% 96% at 50% 0%, rgba(184, 245, 208, 0.22) 0%, rgba(16, 185, 129, 0.10) 54%, rgba(10, 28, 17, 0.65) 100%)',
                         boxShadow:
-                          'inset 0 1px 0 0 rgba(255, 248, 224, 0.45)',
+                          'inset 0 1px 0 0 rgba(255, 255, 255, 0.36)',
                       }
                     : undefined
                 }
                 className={`relative flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-[20px] transition-all duration-200 ease-out group active:scale-95 focus:outline-none border ${
                   isActive
-                    ? 'border-[#E5D29A]/55'
+                    ? 'border-[#B8F5D0]/55'
                     : 'border-transparent hover:bg-white/[0.06]'
                 }`}
               >
@@ -212,7 +212,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                   <span
                     aria-hidden="true"
                     className="pointer-events-none absolute -top-1.5 left-1/2 -translate-x-1/2 w-10 h-2 rounded-full blur-sm opacity-45"
-                    style={{ backgroundColor: 'rgba(235, 214, 152, 0.55)' }}
+                    style={{ backgroundColor: 'rgba(184, 245, 208, 0.55)' }}
                   />
                 )}
 
@@ -220,7 +220,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                   <Botanical3DNavIcon id={item.id} isActive={isActive} />
 
                   {typeof item.count === 'number' && item.count > 0 && (
-                    <span className="font-body tabular-nums absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 flex items-center justify-center text-[10px] font-bold rounded-full leading-none shadow-md bg-[#FFF3CE] text-[#09180F] border border-[#E5D29A]">
+                    <span className="font-body tabular-nums absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 flex items-center justify-center text-[10px] font-bold rounded-full leading-none shadow-md bg-gradient-to-br from-[#FFFFFF] to-[#B8F5D0] text-[#051a0f] border border-[#B8F5D0]">
                       {item.count}
                     </span>
                   )}
@@ -242,8 +242,8 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                     className="pointer-events-none absolute bottom-[2px] inset-x-3 h-[3px] rounded-full"
                     style={{
                       background:
-                        'linear-gradient(90deg, transparent 0%, #F4E0A2 18%, #FFFFFF 50%, #F4E0A2 82%, transparent 100%)',
-                      boxShadow: '0 0 10px rgba(255, 249, 224, 0.95)',
+                        'linear-gradient(90deg, transparent 0%, #B8F5D0 18%, #FFFFFF 50%, #B8F5D0 82%, transparent 100%)',
+                      boxShadow: '0 0 10px rgba(232, 255, 242, 0.9)',
                     }}
                   />
                 )}

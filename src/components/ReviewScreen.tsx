@@ -611,12 +611,12 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
                 <div className="relative z-10 space-y-0.5">
                   {/* Baris 1: Emot + Nama + Varian + Ambil Aroma + Like */}
                   <div className="flex items-center justify-between gap-1.5">
-                    <div className="flex items-center gap-1 min-w-0 flex-1 font-body text-[11px] leading-tight">
+                    <div className="flex items-center gap-1 min-w-0 flex-1 font-body text-[11.5px] leading-tight">
                       <span className="text-xs leading-none shrink-0">{rev.emoji}</span>
                       <span className="font-heading font-semibold text-white truncate max-w-[95px] sm:max-w-[130px]">
                         {rev.name}
                       </span>
-                      <CheckCircle2 size={9.5} className="text-emerald-400 shrink-0" />
+                      <CheckCircle2 size={10} className="text-emerald-400 shrink-0" />
                       <span aria-hidden="true" className="text-white/40 shrink-0">·</span>
                       <button
                         type="button"
@@ -629,13 +629,13 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
                         title={`Lihat varian ${rev.variant}`}
                       >
                         <span className="truncate">{rev.variant}</span>
-                        <ChevronRight size={10} className="shrink-0 opacity-80" />
+                        <ChevronRight size={11} className="shrink-0 opacity-80" />
                       </button>
                     </div>
 
                     {/* Kanan: Waktu + Like / Hapus */}
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="font-body text-[10px] text-slate-500 hidden xs:inline">
+                      <span className="font-body text-[11px] text-slate-400 hidden xs:inline">
                         {rev.date}
                       </span>
                       {isAdminMode ? (
@@ -645,10 +645,10 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
                             e.stopPropagation();
                             handleDeleteReview(rev.id, rev.name);
                           }}
-                          className="py-0.5 px-1.5 rounded-[4px] bg-red-600 hover:bg-red-500 text-white font-body text-[10px] font-semibold leading-none flex items-center gap-0.5 active:scale-95"
+                          className="py-0.5 px-1.5 rounded-[4px] bg-red-600 hover:bg-red-500 text-white font-body text-[11px] font-semibold leading-none flex items-center gap-0.5 active:scale-95"
                           title="Hapus Ulasan Ini"
                         >
-                          <Trash2 size={9.5} />
+                          <Trash2 size={10} />
                           <span>Hapus</span>
                         </button>
                       ) : (
@@ -658,13 +658,13 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
                             e.stopPropagation();
                             handleLike(rev.id);
                           }}
-                          className={`flex items-center gap-0.5 font-body text-[10px] leading-none px-1.5 py-0.5 rounded-[4px] transition-colors active:scale-95 ${
+                          className={`flex items-center gap-0.5 font-body text-[11px] leading-none px-1.5 py-0.5 rounded-[4px] transition-colors active:scale-95 ${
                             hasLiked
                               ? 'text-pink-400 bg-pink-500/15'
                               : 'text-slate-300 hover:text-white bg-white/[0.06]'
                           }`}
                         >
-                          <span className="text-[9.5px]">{hasLiked ? '💖' : '🤍'}</span>
+                          <span className="text-[10px]">{hasLiked ? '💖' : '🤍'}</span>
                           <span className="font-medium tabular-nums">{rev.likes}</span>
                         </button>
                       )}
@@ -673,7 +673,7 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
 
                   {/* Baris 2: Komentar 1 Baris Padat (Ketuk kotak jika ingin baca komentar panjang penuh) */}
                   <p
-                    className={`font-body text-[11px] text-slate-300 font-normal leading-[1.3] pl-4 pr-1 ${
+                    className={`font-body text-[12px] text-slate-300 font-normal leading-[1.35] pl-4 pr-1 ${
                       isExpanded ? '' : 'line-clamp-1'
                     }`}
                   >
@@ -740,11 +740,11 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
               onClick={(e) => e.stopPropagation()}
               className="relative w-full max-w-md max-h-[90vh] overflow-y-auto no-scrollbar rounded-t-[10px] sm:rounded-[10px] sinki-arch-modal border-t sm:border px-5 pt-4 pb-6 sm:p-6 sinki-sheet-elevation"
             >
-              {/* Aksen Garis Emas Tipis di Puncak Panel */}
-              <div className="absolute inset-x-10 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#DFB76C]/70 to-transparent pointer-events-none" />
+              {/* Aksen Garis Kristal Tipis di Puncak Panel */}
+              <div className="absolute inset-x-10 top-0 h-[1px] bg-gradient-to-r from-transparent via-[var(--arch-gold-bright)]/70 to-transparent pointer-events-none" />
 
               {/* Garis Indikator Sheet Halus (Khusus Mobile) */}
-              <div className="w-10 h-1 rounded-[4px] bg-[#D4AF6A]/25 mx-auto mb-3 sm:hidden" />
+              <div className="w-10 h-1 rounded-[4px] bg-[var(--arch-border-subtle)] mx-auto mb-3 sm:hidden" />
 
               {/* Header Lebih Besar & Jelas (Ikon Frameless Tanpa Kotak) */}
               <div className="flex items-start justify-between pb-3.5 mb-4 border-b border-[#D4AF6A]/25">

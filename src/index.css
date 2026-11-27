@@ -92,35 +92,35 @@ html[data-sinki-theme="botanical-crystal"] {
   --arch-modal-top: rgba(10, 23, 15, 0.94);
   --arch-modal-bot: rgba(5, 13, 8, 0.97);
 
-  --arch-gold: #E5D29A;
-  --arch-gold-bright: #FFF3CE;
+  --arch-gold: #B8F5D0;
+  --arch-gold-bright: #E8FFF2;
   --arch-gold-soft: #FFFFFF;
-  --arch-gold-deep: #A88D4C;
-  --arch-text-accent: #F4E7C1;
-  --arch-text-accent-bright: #FFF9E6;
+  --arch-gold-deep: #52C48D;
+  --arch-text-accent: #B8F5D0;
+  --arch-text-accent-bright: #E8FFF2;
   --arch-text-accent-soft: #FFFFFF;
-  --arch-btn-gradient: linear-gradient(135deg, #FFF7DC 0%, #EAD69C 52%, #B69850 100%);
-  --arch-title-gradient: linear-gradient(115deg, #FFFFFF 0%, #F7ECC8 55%, #C9AE68 100%);
+  --arch-btn-gradient: linear-gradient(135deg, #FFFFFF 0%, #E8FFF2 52%, #B8F5D0 100%);
+  --arch-title-gradient: linear-gradient(115deg, #FFFFFF 0%, #E8FFF2 55%, #B8F5D0 100%);
 
-  --arch-border-default: rgba(235, 217, 162, 0.82);
-  --arch-border-subtle: rgba(235, 217, 162, 0.54);
-  --arch-border-faint: rgba(235, 217, 162, 0.30);
-  --arch-border-hover: rgba(255, 246, 212, 0.98);
-  --arch-border-modal: rgba(235, 217, 162, 0.86);
+  --arch-border-default: rgba(184, 245, 208, 0.28);
+  --arch-border-subtle: rgba(184, 245, 208, 0.20);
+  --arch-border-faint: rgba(184, 245, 208, 0.13);
+  --arch-border-hover: rgba(184, 245, 208, 0.62);
+  --arch-border-modal: rgba(184, 245, 208, 0.34);
 
-  --arch-glow-tl: rgba(248, 228, 166, 0.36);
-  --arch-glow-tl-mid: rgba(235, 214, 152, 0.14);
-  --arch-glow-br: rgba(120, 214, 152, 0.26);
-  --arch-glow-hover-tl: rgba(255, 238, 184, 0.48);
-  --arch-glow-hover-br: rgba(142, 228, 172, 0.34);
-  --arch-glow-sel-tl: rgba(255, 244, 204, 0.52);
-  --arch-glow-sel-br: rgba(154, 236, 182, 0.38);
-  --arch-specular-top: rgba(255, 249, 226, 0.62);
-  --arch-rim-glint: #FFFDF5;
-  --arch-smoke-canvas-opacity: 0.16;
-  --arch-smoke-card-opacity: 0.08;
-  --arch-badge-bg: rgba(235, 217, 162, 0.22);
-  --arch-badge-bg-soft: rgba(235, 217, 162, 0.14);
+  --arch-glow-tl: rgba(184, 245, 208, 0.16);
+  --arch-glow-tl-mid: rgba(184, 245, 208, 0.08);
+  --arch-glow-br: rgba(110, 231, 183, 0.14);
+  --arch-glow-hover-tl: rgba(184, 245, 208, 0.24);
+  --arch-glow-hover-br: rgba(110, 231, 183, 0.20);
+  --arch-glow-sel-tl: rgba(184, 245, 208, 0.30);
+  --arch-glow-sel-br: rgba(110, 231, 183, 0.24);
+  --arch-specular-top: rgba(255, 255, 255, 0.26);
+  --arch-rim-glint: rgba(255, 255, 255, 0.85);
+  --arch-smoke-canvas-opacity: 0.14;
+  --arch-smoke-card-opacity: 0.07;
+  --arch-badge-bg: rgba(184, 245, 208, 0.16);
+  --arch-badge-bg-soft: rgba(184, 245, 208, 0.10);
 }
 
 /* 1. MOONLIGHT SILVER (Perak Kristal Es - Signature Moonlight) */
@@ -886,8 +886,8 @@ html[data-sinki-theme="warm-gold"] {
 
 /* Reflective glassmorphism card rim */
 .glass-card-border {
-  border: 1px solid rgba(212, 175, 106, 0.4);
-  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.72), inset 0 1px 0 0 rgba(246, 228, 188, 0.18);
+  border: 1px solid var(--arch-border-subtle);
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.72), inset 0 1px 0 0 var(--arch-specular-top);
 }
 
 /* Micro Marquee Ticker (GPU-Accelerated) */
@@ -1141,12 +1141,12 @@ html[data-sinki-theme="warm-gold"] {
   60% {
     opacity: 1;
     transform: translate3d(0, -6px, 0) scale(1.02);
-    filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 25px rgba(223, 183, 108, 0.45)) brightness(1.08);
+    filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 22px var(--arch-glow-tl)) brightness(1.08);
   }
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
-    filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 16px rgba(223, 183, 108, 0.25)) brightness(1);
+    filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 14px var(--arch-glow-tl-mid)) brightness(1);
   }
 }
 
@@ -1160,12 +1160,12 @@ html[data-sinki-theme="warm-gold"] {
   50% {
     opacity: 1;
     transform: perspective(900px) rotateY(12deg) translate3d(5px, -3px, 15px) scale(1.02);
-    filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 20px rgba(223, 183, 108, 0.35)) brightness(1.05);
+    filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 18px var(--arch-glow-tl)) brightness(1.05);
   }
   100% {
     opacity: 1;
     transform: perspective(900px) rotateY(0deg) translate3d(0, 0, 0) scale(1);
-    filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 14px rgba(223, 183, 108, 0.2)) brightness(1);
+    filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 14px var(--arch-glow-tl-mid)) brightness(1);
   }
 }
 
@@ -1174,17 +1174,17 @@ html[data-sinki-theme="warm-gold"] {
   0% {
     opacity: 0;
     transform: translate3d(0, 10px, 0) scale(0.84);
-    filter: drop-shadow(0 0 35px rgba(245, 226, 182, 0.9)) brightness(1.6);
+    filter: drop-shadow(0 0 32px var(--arch-glow-hover-tl)) brightness(1.45);
   }
   45% {
     opacity: 0.95;
     transform: translate3d(0, -4px, 0) scale(1.04);
-    filter: drop-shadow(0 0 28px rgba(223, 183, 108, 0.6)) brightness(1.25);
+    filter: drop-shadow(0 0 24px var(--arch-glow-tl)) brightness(1.2);
   }
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
-    filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 16px rgba(223, 183, 108, 0.25)) brightness(1);
+    filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 14px var(--arch-glow-tl-mid)) brightness(1);
   }
 }
 
@@ -1198,12 +1198,12 @@ html[data-sinki-theme="warm-gold"] {
   60% {
     opacity: 1;
     transform: perspective(900px) translate3d(-6px, -2px, 10px) rotateY(-4deg) scale(1.02);
-    filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 20px rgba(223, 183, 108, 0.35)) brightness(1.05);
+    filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 18px var(--arch-glow-tl)) brightness(1.05);
   }
   100% {
     opacity: 1;
     transform: perspective(900px) translate3d(0, 0, 0) rotateY(0deg) scale(1);
-    filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 14px rgba(223, 183, 108, 0.2)) brightness(1);
+    filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 14px var(--arch-glow-tl-mid)) brightness(1);
   }
 }
 
@@ -1259,8 +1259,8 @@ html[data-sinki-theme="warm-gold"] {
 .stage-pedestal-crystal {
   background: radial-gradient(
     ellipse at center,
-    rgba(223, 183, 108, 0.28) 0%,
-    rgba(197, 160, 89, 0.12) 40%,
+    var(--arch-badge-bg) 0%,
+    var(--arch-badge-bg-soft) 40%,
     rgba(14, 16, 23, 0) 72%
   );
   animation: pedestalGlowPulse 4.5s ease-in-out infinite;
@@ -1462,17 +1462,42 @@ html[data-sinki-theme="warm-gold"] {
 @keyframes sinkiBackdropIn {
   0% {
     opacity: 0;
-    backdrop-filter: blur(0px);
   }
   100% {
     opacity: 1;
-    backdrop-filter: blur(3px);
   }
 }
 
 .sinki-backdrop-in {
-  animation: sinkiBackdropIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: opacity, backdrop-filter;
+  animation: sinkiBackdropIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity;
+}
+
+.sinki-arch-modal.sinki-modal-has-backdrop {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: #040d07;
+  border-color: rgba(184, 245, 208, 0.34);
+}
+
+.sinki-arch-modal.sinki-modal-has-backdrop::before {
+  display: none;
+}
+
+@keyframes sinkiModalDepthArt {
+  0% {
+    opacity: 0.55;
+    transform: translate3d(8px, 6px, 0) scale(1.06);
+  }
+  100% {
+    opacity: 0.94;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.sinki-modal-depth-art {
+  animation: sinkiModalDepthArt 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
 }
 
 @keyframes sinkiScreenSoftFade {
@@ -1579,8 +1604,10 @@ html {
   & .text-amber-100\/90,
   & .text-amber-200,
   & .hover\:text-\[\#FFF0CA\]:hover,
+  & .hover\:text-\[\#F0DFB6\]:hover,
   & .hover\:text-\[\#F3E6C8\]:hover,
   & .hover\:text-amber-200:hover,
+  & .group:hover .group-hover\:text-\[\#FFF0CA\],
   & .group:hover .group-hover\:text-\[\#F3E6C8\],
   & .group:hover .group-hover\:text-\[\#F0DFB6\] {
     color: var(--arch-text-accent-soft) !important;
@@ -1594,7 +1621,9 @@ html {
   & .text-\[\#DFB76C\]\/90,
   & .text-\[\#DFB76C\]\/85,
   & .text-\[\#DFB76C\]\/80,
+  & .text-amber-200\/85,
   & .text-amber-300,
+  & .hover\:text-\[\#DFB76C\]:hover,
   & .hover\:text-\[\#E8C574\]:hover {
     color: var(--arch-text-accent-bright) !important;
   }
@@ -1634,7 +1663,11 @@ html {
   & .bg-\[\#DFB76C\],
   & .bg-\[\#D4AF6A\],
   & .bg-\[\#D4AF57\],
-  & .bg-\[\#FBBF24\] {
+  & .bg-\[\#FBBF24\],
+  & .bg-amber-200,
+  & .bg-amber-300,
+  & .bg-amber-400,
+  & .hover\:bg-\[\#F0DFB6\]:hover {
     background-color: var(--arch-gold-bright) !important;
   }
 
@@ -1655,24 +1688,52 @@ html {
   & .bg-\[\#D4AF6A\]\/25,
   & .bg-\[\#DFB76C\]\/10,
   & .bg-\[\#DFB76C\]\/15,
+  & .bg-\[\#DFB76C\]\/20,
   & .bg-\[\#C5A059\]\/15,
-  & .bg-\[\#C5A059\]\/20 {
+  & .bg-\[\#C5A059\]\/20,
+  & .bg-amber-500\/15,
+  & .bg-amber-500\/20 {
     background-color: var(--arch-badge-bg) !important;
+  }
+
+  & .bg-\[\#C5A059\]\/10,
+  & .bg-\[\#c5a059\]\/\[0\.08\],
+  & .bg-amber-500\/\[0\.03\] {
+    background-color: var(--arch-badge-bg-soft) !important;
   }
 
   /* Hairline Dividers & Accent Borders */
   & .border-\[\#D4AF6A\]\/15,
   & .border-\[\#D4AF6A\]\/20,
   & .border-\[\#D4AF6A\]\/25,
-  & .border-\[\#DFB76C\]\/30 {
+  & .border-\[\#D4AF6A\]\/30,
+  & .border-\[\#DFB76C\]\/30,
+  & .border-amber-400\/30,
+  & .divide-\[\#D4AF6A\]\/20 > :not(:last-child) {
     border-color: var(--arch-border-subtle) !important;
   }
 
   & .border-\[\#D4AF6A\]\/35,
   & .border-\[\#D4AF6A\]\/40,
+  & .border-\[\#D4AF6A\]\/45,
+  & .border-\[\#DFB76C\],
   & .border-\[\#DFB76C\]\/35,
-  & .border-\[\#DFB76C\]\/40 {
+  & .border-\[\#DFB76C\]\/40,
+  & .border-\[\#DFB76C\]\/50,
+  & .border-\[\#DFB76C\]\/60,
+  & .border-amber-400\/40,
+  & .border-amber-400\/80 {
     border-color: var(--arch-border-default) !important;
+  }
+
+  & .hover\:border-\[\#E8C782\]\/55:hover,
+  & .hover\:border-\[\#E8C782\]\/60:hover,
+  & .hover\:border-\[\#E8C782\]\/65:hover {
+    border-color: var(--arch-border-hover) !important;
+  }
+
+  & .focus-visible\:ring-\[\#DFB76C\]:focus-visible {
+    --tw-ring-color: var(--arch-gold) !important;
   }
 }
 
@@ -1824,6 +1885,19 @@ html[data-sinki-theme="botanical-crystal"] main[data-active-tab] .sinki-arch-sub
   -webkit-backdrop-filter: blur(8px);
 }
 
+html[data-sinki-theme="botanical-crystal"] main[data-active-tab] .sinki-arch-card::after {
+  opacity: 0.46;
+}
+
+html[data-sinki-theme="botanical-crystal"] main[data-active-tab] .sinki-arch-card-interactive:hover::after,
+html[data-sinki-theme="botanical-crystal"] main[data-active-tab] .sinki-arch-card-selected::after {
+  opacity: 0.82;
+}
+
+html[data-sinki-theme="botanical-crystal"] main[data-active-tab] .sinki-arch-bar::after {
+  opacity: 0.56;
+}
+
 html[data-sinki-theme="botanical-crystal"] main[data-active-tab] {
   & .text-slate-200,
   & .text-slate-300,
@@ -1854,20 +1928,58 @@ html[data-sinki-theme="botanical-crystal"] main[data-active-tab] {
 
 /* Typography & Glassmorphism Collection SINKI */
 .sinki-botanical-collection,
-.sinki-botanical-collection .font-heading,
 .sinki-botanical-collection .font-body {
-  font-family: "Lora", Georgia, "Times New Roman", serif;
+  font-family: var(--font-body);
 }
 
+.sinki-botanical-collection .font-heading,
 .sinki-botanical-collection :is(h1, h2, h3, h4) {
+  font-family: var(--font-heading);
+}
+
+.sinki-botanical-collection :is(h1, h2, h3, h4):not(.sinki-racik-gold-text) {
   color: #FFFFFF !important;
   font-weight: 600;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 2px 10px rgba(0, 0, 0, 0.72);
 }
 
-.sinki-botanical-collection :is(p, span, button, input):not(.sinki-botanical-variant-count):not(.champagne-gold-btn):not(.champagne-gold-btn *) {
+.sinki-botanical-collection :is(p, span, button, input):not(.sinki-botanical-variant-count):not(.champagne-gold-btn):not(.champagne-gold-btn *):not(.sinki-racik-gold-text):not(.sinki-racik-cta-btn):not(.sinki-racik-cta-btn *):not(.sinki-racik-mint-icon) {
   color: #FFFFFF !important;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 2px 8px rgba(0, 0, 0, 0.68);
+}
+
+.sinki-racik-gold-text {
+  color: #E7D294 !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 18px rgba(231, 210, 148, 0.28) !important;
+}
+
+.sinki-racik-cta-btn {
+  background: linear-gradient(90deg, #FFFFFF 0%, #EAFFF3 52%, #BAEED3 100%);
+  color: #081C11 !important;
+  text-shadow: none !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), 0 0 24px rgba(184, 245, 208, 0.28);
+}
+
+.sinki-racik-cta-btn,
+.sinki-racik-cta-btn > span,
+.sinki-racik-cta-btn > svg {
+  color: #081C11 !important;
+  text-shadow: none !important;
+}
+
+.sinki-racik-cta-badge {
+  background: #3B9167;
+  color: #FFFFFF !important;
+  text-shadow: none !important;
+}
+
+.sinki-racik-cta-badge svg {
+  color: #FFFFFF !important;
+}
+
+.sinki-racik-mint-icon {
+  color: #A8F0C6 !important;
+  text-shadow: none !important;
 }
 
 .sinki-botanical-collection .champagne-gold-btn,
@@ -1894,10 +2006,10 @@ html[data-sinki-theme="botanical-crystal"] main[data-active-tab] {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   background: linear-gradient(155deg, rgba(6, 18, 11, 0.56) 0%, rgba(3, 11, 6, 0.72) 100%);
-  border: 1px solid rgba(229, 210, 154, 0.52);
+  border: 1px solid rgba(184, 245, 208, 0.28);
   box-shadow:
     0 8px 20px -4px rgba(0, 0, 0, 0.62),
-    inset 0 1px 0 0 rgba(255, 248, 224, 0.24);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.18);
   transform: translate3d(0, 0, 0);
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
 }
@@ -1912,21 +2024,21 @@ html[data-sinki-theme="botanical-crystal"] main[data-active-tab] {
   z-index: 3;
   background: linear-gradient(
     132deg,
-    rgba(255, 250, 232, 0.72) 0%,
-    rgba(232, 212, 156, 0.58) 18%,
-    rgba(232, 212, 156, 0.16) 46%,
-    rgba(232, 212, 156, 0.14) 70%,
-    rgba(232, 212, 156, 0.52) 100%
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(184, 245, 208, 0.32) 18%,
+    rgba(184, 245, 208, 0.08) 46%,
+    rgba(184, 245, 208, 0.08) 70%,
+    rgba(184, 245, 208, 0.28) 100%
   );
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   mask-composite: exclude;
-  opacity: 0.72;
+  opacity: 0.65;
 }
 
 .sinki-botanical-card:hover {
-  border-color: rgba(242, 224, 168, 0.78);
+  border-color: rgba(184, 245, 208, 0.62);
 }
 
 .sinki-botanical-pill {
@@ -1934,20 +2046,20 @@ html[data-sinki-theme="botanical-crystal"] main[data-active-tab] {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   background: linear-gradient(180deg, rgba(8, 22, 13, 0.58) 0%, rgba(4, 13, 8, 0.74) 100%);
-  border: 1px solid rgba(229, 210, 154, 0.58);
+  border: 1px solid rgba(184, 245, 208, 0.30);
   box-shadow:
     0 6px 18px rgba(0, 0, 0, 0.56),
-    inset 0 1px 0 0 rgba(255, 248, 224, 0.28);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.20);
 }
 
 .sinki-botanical-back-btn {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   background: linear-gradient(160deg, rgba(10, 26, 16, 0.62) 0%, rgba(5, 15, 9, 0.76) 100%);
-  border: 1px solid rgba(229, 210, 154, 0.58);
+  border: 1px solid rgba(184, 245, 208, 0.32);
   box-shadow:
     0 4px 12px rgba(0, 0, 0, 0.48),
-    inset 0 1px 0 0 rgba(255, 248, 224, 0.28);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.20);
 }
 
 .sinki-botanical-popout-mask {
@@ -2027,9 +2139,9 @@ html[data-sinki-theme="botanical-crystal"] main[data-active-tab] {
   height: 1px;
   background: linear-gradient(
     90deg,
-    rgba(244, 226, 172, 0.52) 0%,
-    rgba(255, 246, 212, 0.72) 38%,
-    rgba(244, 226, 172, 0.14) 60%,
+    rgba(184, 245, 208, 0.34) 0%,
+    rgba(232, 255, 242, 0.52) 38%,
+    rgba(184, 245, 208, 0.12) 60%,
     transparent 76%
   );
 }
@@ -2038,9 +2150,9 @@ html[data-sinki-theme="botanical-crystal"] main[data-active-tab] {
   height: 1px;
   background: linear-gradient(
     90deg,
-    rgba(244, 226, 172, 0.52) 0%,
-    rgba(255, 246, 212, 0.72) 48%,
-    rgba(244, 226, 172, 0.14) 72%,
+    rgba(184, 245, 208, 0.34) 0%,
+    rgba(232, 255, 242, 0.52) 48%,
+    rgba(184, 245, 208, 0.12) 72%,
     transparent 88%
   );
 }
@@ -2058,7 +2170,7 @@ html[data-sinki-theme="botanical-crystal"] main[data-active-tab] {
 
 .sinki-botanical-sunbeam {
   animation: sinkiSunbeamPulse 7s ease-in-out infinite;
-  background: radial-gradient(62% 52% at 54% 0%, rgba(255, 236, 168, 0.32) 0%, rgba(212, 238, 164, 0.1) 48%, transparent 80%);
+  background: radial-gradient(62% 52% at 54% 0%, rgba(232, 255, 242, 0.22) 0%, rgba(184, 245, 208, 0.10) 48%, transparent 80%);
 }
 
 @keyframes sinkiDewFloat {
@@ -2074,7 +2186,7 @@ html[data-sinki-theme="botanical-crystal"] main[data-active-tab] {
 
 .sinki-dew-sparkle {
   animation: sinkiDewFloat 4.6s ease-in-out infinite;
-  background: radial-gradient(circle, rgba(255, 248, 214, 0.95) 0%, rgba(242, 214, 138, 0.45) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(184, 245, 208, 0.48) 45%, transparent 72%);
 }
 
 /* Jaga kartu ulasan aktif ber-border-beam agar cahaya putar tidak bocor ke tengah kartu */
@@ -2131,7 +2243,7 @@ main[data-active-tab] .border-beam-active::after {
 .minski-speaking-active {
   animation: minskiSpeakingMotion 0.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
   will-change: transform;
-  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 22px rgba(223, 183, 108, 0.5));
+  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 20px var(--arch-glow-tl));
 }
 
 /* Animasi MinSKI saat berpikir / meracik formula */
@@ -2184,7 +2296,7 @@ main[data-active-tab] .border-beam-active::after {
 
 .minski-voice-halo {
   animation: minskiHaloPulse 1.8s ease-in-out infinite;
-  background: radial-gradient(circle, rgba(223, 183, 108, 0.4) 0%, rgba(223, 183, 108, 0.12) 55%, transparent 75%);
+  background: radial-gradient(circle, var(--arch-badge-bg) 0%, var(--arch-badge-bg-soft) 55%, transparent 75%);
   will-change: transform, opacity;
 }
 
@@ -2227,24 +2339,24 @@ main[data-active-tab] .border-beam-active::after {
 
 /* 3D Kotak Podium Marmer Butik Paris Tempat MinSKI Berdiri */
 .minski-podium-box {
-  background: linear-gradient(180deg, #181d24 0%, #0d1015 45%, #07090c 100%);
-  border: 1px solid rgba(223, 183, 108, 0.45);
+  background: linear-gradient(180deg, #102418 0%, #09170f 45%, #040d07 100%);
+  border: 1px solid var(--arch-border-default);
   box-shadow:
     0 10px 25px -5px rgba(0, 0, 0, 0.85),
-    0 0 18px rgba(223, 183, 108, 0.18),
-    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    0 0 18px var(--arch-badge-bg-soft),
+    inset 0 1px 1px var(--arch-specular-top),
     inset 0 -2px 4px rgba(0, 0, 0, 0.7);
 }
 
 @keyframes minskiBargeInGlow {
   0% {
-    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+    box-shadow: 0 0 0 0 var(--arch-glow-tl);
   }
   50% {
-    box-shadow: 0 0 0 12px rgba(245, 158, 11, 0);
+    box-shadow: 0 0 0 12px rgba(184, 245, 208, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+    box-shadow: 0 0 0 0 rgba(184, 245, 208, 0);
   }
 }
 

@@ -804,28 +804,28 @@ export const getStoredHeroHeightMode = (): HeroHeightMode => {
  */
 export const deleteFileFromSupabase = async (fileUrlOrPath: string): Promise<boolean> => {
   try {
-    if (!fileUrlOrPath) return false;
-    // Bersihkan query string and ambil filename / relative path
+    if (!fileUrlOrPath || fileUrlOrPath.startsWith('blob:') || fileUrlOrPath.startsWith('data:')) {
+      return false;
+    }
+    if (/^https?:\/\//i.test(fileUrlOrPath) && !fileUrlOrPath.includes(SUPABASE_STORAGE_BASE)) {
+      return false;
+    }
+    // Bersihkan query string dan ambil filename / relative path
     const clean = fileUrlOrPath.replace(SUPABASE_STORAGE_BASE, '').split('?')[0];
     const filename = clean.split('/').pop();
     if (!filename || filename.length < 3) return false;
 
     const token = getOwnerToken();
 
-    // Hapus melalui server endpoint aman (tidak mengekspos service key di client)
-    try {
-      const res = await fetch('/api/owner/delete-storage-file', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ path: clean, token }),
-      });
-      return res.ok;
-    } catch {}
-
-    return true;
+    const res = await fetch('/api/owner/delete-storage-file', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ path: clean, token }),
+    });
+    return res.ok;
   } catch (err) {
     console.warn('[Supabase Storage Delete File Notice]:', err);
     return false;
@@ -849,7 +849,7 @@ export const saveHeroVideoSettingsToServer = async (
       localStorage.setItem(HERO_MEDIA_TYPE_KEY, settings.heroMediaType);
     }
     if (settings.heroVideoUrl !== undefined) {
-      if (settings.heroVideoUrl) {
+      if (settings.heroVideoUrl && !settings.heroVideoUrl.startsWith('blob:')) {
         localStorage.setItem(HERO_VIDEO_URL_KEY, settings.heroVideoUrl);
       } else {
         localStorage.removeItem(HERO_VIDEO_URL_KEY);
@@ -873,21 +873,23 @@ export const saveHeroVideoSettingsToServer = async (
     }
 
     const token = getOwnerToken();
-    try {
-      await fetch('/api/owner/update-assets', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          pin,
-          token,
-          ...settings,
-        }),
-      });
-    } catch {
-      // Offline fallback
+    const res = await fetch('/api/owner/update-assets', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        pin,
+        token,
+        ...settings,
+      }),
+    });
+
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => null);
+      console.warn('[Save Hero Video Settings Error]:', errBody?.error || res.status);
+      return false;
     }
 
     return true;
@@ -899,7 +901,7 @@ export const saveHeroVideoSettingsToServer = async (
 
 /**
  * Ekstrak frame gambar awal secara otomatis dari video (file atau URL)
- * Menjamin cover/poster otomatis mengikuti gambar video baru tanpa harus potong manual!
+ * Diresize ke maksimal 720px agar ukuran poster ringan & tidak membebani jaringan.
  */
 export const extractVideoFrame = (
   source: File | string,
@@ -910,8 +912,9 @@ export const extractVideoFrame = (
     video.crossOrigin = 'anonymous';
     video.muted = true;
     video.playsInline = true;
-    video.preload = 'auto';
+    video.preload = 'metadata';
 
+    let settled = false;
     let objectUrl: string | null = null;
     if (source instanceof File) {
       objectUrl = URL.createObjectURL(source);
@@ -925,20 +928,34 @@ export const extractVideoFrame = (
       video.remove();
     };
 
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error('Waktu pengambilan frame video habis'));
+    }, 5000);
+
     video.onloadedmetadata = () => {
       const seekTime = Math.min(timeSec, Math.max(0, (video.duration || 1) / 2));
       video.currentTime = seekTime;
     };
 
     video.onseeked = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
       try {
+        const srcW = video.videoWidth || 720;
+        const srcH = video.videoHeight || 1280;
+        const maxDim = 720;
+        const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
         const canvas = document.createElement('canvas');
-        canvas.width = video.videoWidth || 720;
-        canvas.height = video.videoHeight || 1280;
+        canvas.width = Math.max(1, Math.round(srcW * scale));
+        canvas.height = Math.max(1, Math.round(srcH * scale));
         const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
           cleanup();
           resolve(dataUrl);
           return;
@@ -951,56 +968,182 @@ export const extractVideoFrame = (
     };
 
     video.onerror = (e) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
       cleanup();
       reject(e);
     };
-
-    // Safety timeout
-    setTimeout(() => {
-      cleanup();
-      reject(new Error('Waktu pengambilan frame video habis'));
-    }, 10000);
   });
 };
 
+function parseUploadErrorMessage(rawText: string, status: number): string {
+  try {
+    const parsed = JSON.parse(rawText);
+    const msg = parsed?.message || parsed?.error || '';
+    if (msg) {
+      if (/maximum allowed size|payload too large|413|entity too large/i.test(msg)) {
+        return `Ukuran video melebihi batas bucket Supabase (${msg}).`;
+      }
+      return msg;
+    }
+  } catch {}
+  if (status === 413) {
+    return 'Ukuran video melebihi batas upload server/bucket (HTTP 413).';
+  }
+  return status > 0 ? `Upload gagal (HTTP ${status}).` : 'Koneksi terputus atau diblokir jaringan.';
+}
+
+function uploadViaXhr(
+  method: 'PUT' | 'POST',
+  url: string,
+  body: FormData | Blob,
+  headers: Record<string, string>,
+  onProgress?: (percent: number) => void
+): Promise<{ status: number; responseText: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    for (const [k, v] of Object.entries(headers)) {
+      xhr.setRequestHeader(k, v);
+    }
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable && evt.total > 0 && onProgress) {
+        const pct = Math.min(99, Math.max(1, Math.round((evt.loaded / evt.total) * 100)));
+        onProgress(pct);
+      }
+    };
+    xhr.onload = () => {
+      resolve({ status: xhr.status, responseText: xhr.responseText || '' });
+    };
+    xhr.onerror = () => {
+      reject(new Error('NETWORK_OR_CORS_ERROR'));
+    };
+    xhr.ontimeout = () => {
+      reject(new Error('Waktu upload habis. Periksa kestabilan internet Anda.'));
+    };
+    xhr.timeout = 180000; // 3 menit untuk file besar di jaringan seluler
+    xhr.send(body);
+  });
+}
+
 /**
- * Unggah video melalui backend API yang aman (sinki-media bucket).
- * Kredensial tidak pernah dikirim ke browser publik.
- * Otomatis menghapus video lama dari Supabase sebelum mengunggah video baru (Zero Waste Storage).
+ * Unggah video langsung ke Supabase Storage via Signed Upload URL (1 jalur langsung, cepat, + progress %).
+ * Fallback ke server endpoint hanya bila koneksi langsung diblokir jaringan/CORS & ukuran <= 25 MB.
+ * Tidak pernah jatuh diam-diam ke blob: lokal; selalu melempar pesan error yang jelas bila gagal.
  */
 export const uploadVideoDirectlyToSupabase = async (
   desiredPath: string,
   fileOrBlob: Blob,
   contentType = 'video/mp4',
-  oldVideoUrlOrPath?: string | null
-): Promise<string | null> => {
+  options?: {
+    onProgress?: (percent: number) => void;
+    pin?: string;
+  }
+): Promise<string> => {
   const token = getOwnerToken();
-  if (!token) return null;
-  try {
-    const ext = contentType.includes('webm') ? 'webm' : contentType.includes('mov') ? 'mov' : 'mp4';
-    const uniquePath = `hero_video_${Date.now()}.${ext}`;
+  const pin = options?.pin || '1995';
+  const onProgress = options?.onProgress;
 
-    const res = await fetch(`/api/owner/upload-video?filename=${encodeURIComponent(uniquePath)}`, {
+  if (!token && !pin) {
+    throw new Error('Sesi Owner tidak ditemukan. Silakan masuk ulang dengan PIN Owner.');
+  }
+
+  const resolvedType =
+    contentType && contentType.startsWith('video/') ? contentType : 'video/mp4';
+
+  // 1. Minta Signed Upload URL dari server (hanya JSON kecil, < 1 KB)
+  let signedMeta: {
+    signedUrl?: string;
+    path?: string;
+    publicUrl?: string;
+    error?: string;
+  } | null = null;
+
+  try {
+    const metaRes = await fetch('/api/owner/create-video-upload-url', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': contentType,
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: fileOrBlob,
+      body: JSON.stringify({
+        filename: desiredPath,
+        contentType: resolvedType,
+        pin,
+        token,
+      }),
     });
-
-    if (res.ok) {
-      const data = await res.json().catch(() => null);
-      const url = data?.url || `${SUPABASE_STORAGE_BASE}${uniquePath}`;
-      if (oldVideoUrlOrPath) {
-        deleteFileFromSupabase(oldVideoUrlOrPath).catch(() => {});
-      }
-      return url;
+    signedMeta = await metaRes.json().catch(() => null);
+    if (!metaRes.ok && metaRes.status === 403) {
+      throw new Error(signedMeta?.error || 'Sesi Owner tidak valid.');
     }
-  } catch (err) {
-    console.warn('[Backend Video Upload Notice]:', err);
+  } catch (err: any) {
+    if (err?.message?.includes('Sesi Owner')) throw err;
   }
-  return null;
+
+  // 2. Jalur Utama: Upload langsung Browser -> Supabase Storage (1 hop, ada progress %)
+  if (signedMeta?.signedUrl && signedMeta?.path) {
+    const formData = new FormData();
+    formData.append('cacheControl', '3600');
+    formData.append('', fileOrBlob);
+
+    try {
+      const putRes = await uploadViaXhr(
+        'PUT',
+        signedMeta.signedUrl,
+        formData,
+        { 'x-upsert': 'true' },
+        onProgress
+      );
+
+      if (putRes.status >= 200 && putRes.status < 300) {
+        onProgress?.(100);
+        return signedMeta.publicUrl || `${SUPABASE_STORAGE_BASE}${signedMeta.path}`;
+      }
+
+      // Error resmi dari Supabase (misal 413 ukuran melebihi limit bucket): langsung tampilkan!
+      const msg = parseUploadErrorMessage(putRes.responseText, putRes.status);
+      throw new Error(msg);
+    } catch (directErr: any) {
+      // Hanya fallback ke server proxy jika murni kegagalan jaringan/CORS dan ukuran <= 25 MB
+      if (directErr?.message !== 'NETWORK_OR_CORS_ERROR') {
+        throw directErr;
+      }
+      if (fileOrBlob.size > 25 * 1024 * 1024) {
+        throw new Error(
+          'Gagal upload langsung ke Supabase (diblokir jaringan/CORS) dan file > 25 MB terlalu besar untuk jalur cadangan server.'
+        );
+      }
+    }
+  }
+
+  // 3. Jalur Cadangan (untuk file <= 25 MB jika jalur langsung diblokir CORS/firewall)
+  const ext = resolvedType.includes('webm')
+    ? 'webm'
+    : resolvedType.includes('mov') || resolvedType.includes('quicktime')
+    ? 'mov'
+    : 'mp4';
+  const fallbackPath = `hero_video_${Date.now()}.${ext}`;
+
+  const fallbackRes = await uploadViaXhr(
+    'POST',
+    `/api/owner/upload-video?filename=${encodeURIComponent(fallbackPath)}`,
+    fileOrBlob,
+    {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      'Content-Type': resolvedType,
+    },
+    onProgress
+  );
+
+  if (fallbackRes.status >= 200 && fallbackRes.status < 300) {
+    onProgress?.(100);
+    const data = JSON.parse(fallbackRes.responseText || '{}');
+    return data?.url || `${SUPABASE_STORAGE_BASE}${fallbackPath}`;
+  }
+
+  throw new Error(parseUploadErrorMessage(fallbackRes.responseText, fallbackRes.status));
 };
 
 

@@ -269,7 +269,7 @@ export const OrderScreen: React.FC<OrderScreenProps> = ({
   return (
     <div className="relative w-full h-full flex flex-col sinki-arch-canvas text-slate-100 overflow-hidden sinki-screen-soft-fade">
       {/* Pendar Cahaya Emas Halus & Elegan */}
-      <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/[0.03] rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute top-0 right-0 w-80 h-80 bg-[var(--arch-badge-bg-soft)] rounded-full blur-[140px] pointer-events-none" />
 
       {/* Top Header */}
       <div className="relative z-10 px-4 pt-3 pb-2.5 shrink-0 sinki-arch-header border-b backdrop-blur-md flex items-center justify-between gap-2">
@@ -346,7 +346,7 @@ export const OrderScreen: React.FC<OrderScreenProps> = ({
               {/* Progress Bar */}
               <div className="w-full h-1.5 bg-black/50 rounded-[4px] overflow-hidden border border-[#D4AF6A]/15">
                 <div
-                  className="h-full bg-gradient-to-r from-[#DFB76C] to-emerald-400 rounded-[4px] transition-all duration-500 ease-out"
+                  className="h-full bg-gradient-to-r from-[var(--arch-gold-bright)] to-emerald-400 rounded-[4px] transition-all duration-500 ease-out"
                   style={{ width: `${freeShippingProgress}%` }}
                 />
               </div>
@@ -534,7 +534,7 @@ export const OrderScreen: React.FC<OrderScreenProps> = ({
                   onClick={() => setPaymentMethod((prev) => (prev === 'qris' ? 'whatsapp' : 'qris'))}
                   className={`py-2.5 px-3 rounded-[8px] font-body text-xs sm:text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                     paymentMethod === 'qris'
-                      ? 'bg-gradient-to-r from-[#DFB76C] to-[#C5A059] text-slate-950 shadow-md'
+                      ? 'champagne-gold-btn text-slate-950 shadow-md'
                       : 'sinki-arch-subbox hover:border-[#E8C782]/60 text-slate-200 border'
                   }`}
                   title="Tampilkan kode QRIS resmi untuk transfer instan"
@@ -599,7 +599,7 @@ export const OrderScreen: React.FC<OrderScreenProps> = ({
                     <span className="text-[11px] text-zinc-400 font-normal block leading-tight">
                       Total Tagihan:
                     </span>
-                    <span className="font-body text-xl sm:text-2xl font-bold tabular-nums tracking-tight leading-tight text-transparent bg-clip-text bg-gradient-to-r from-[#F0DFB6] via-[#DFB76C] to-[#C5A059] drop-shadow-sm">
+                    <span className="font-body text-xl sm:text-2xl font-bold tabular-nums tracking-tight leading-tight gold-gradient-text drop-shadow-sm">
                       Rp {cartSubtotal.toLocaleString('id-ID')}
                     </span>
                   </div>
@@ -621,7 +621,7 @@ export const OrderScreen: React.FC<OrderScreenProps> = ({
           <div key="order-empty-view" className="space-y-3.5">
             {/* Empty State Card (Single Layer Cascade — Tanpa Nested Blur & Tanpa Backdrop-Blur Clash) */}
             <div className="sinki-cascade-row-0 p-6 rounded-[10px] sinki-arch-card border text-center space-y-3.5">
-              <div className="w-14 h-14 rounded-[8px] bg-gradient-to-br from-[#DFB76C]/20 via-[#DFB76C]/10 to-transparent border border-[#DFB76C]/40 flex items-center justify-center text-[#DFB76C] mx-auto shadow-inner">
+              <div className="w-14 h-14 rounded-[8px] bg-[var(--arch-badge-bg)] border border-[var(--arch-border-default)] flex items-center justify-center text-[var(--arch-text-accent-bright)] mx-auto shadow-inner">
                 <ShoppingBag size={28} />
               </div>
 
@@ -639,7 +639,7 @@ export const OrderScreen: React.FC<OrderScreenProps> = ({
                   <button
                     type="button"
                     onClick={onNavigateToCollection}
-                    className="w-full py-3 px-4 rounded-[8px] bg-gradient-to-r from-[#DFB76C] via-[#C5A059] to-[#A07C3A] hover:brightness-105 active:scale-98 text-slate-950 font-body font-semibold text-xs sm:text-[13.5px] flex items-center justify-center shadow-lg shadow-black/40 transition-all"
+                    className="w-full py-3 px-4 rounded-[8px] champagne-gold-btn hover:brightness-105 active:scale-98 text-slate-950 font-body font-semibold text-xs sm:text-[13.5px] flex items-center justify-center shadow-lg shadow-black/40 transition-all"
                   >
                     <span>Jelajahi 6 Koleksi Aroma SINKI</span>
                   </button>

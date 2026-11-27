@@ -72,7 +72,6 @@ import {
   saveHeroVideoSettingsToServer,
   extractVideoFrame,
   uploadVideoDirectlyToSupabase,
-  deleteFileFromSupabase,
   compressImage,
   purgeSinkiBrowserCache,
   getStoredMasterFlacon,
@@ -300,6 +299,8 @@ export const DimensiSinkiScreen: React.FC<DimensiSinkiScreenProps> = ({
   const [videoUrlInput, setVideoUrlInput] = useState<string>(() => propHeroVideoUrl || getStoredHeroVideoUrl() || '');
   const [mediaSubTab, setMediaSubTab] = useState<'video' | 'identity' | 'stage'>('video');
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+  const [videoUploadProgress, setVideoUploadProgress] = useState(0);
+  const [videoUploadError, setVideoUploadError] = useState<string | null>(null);
   const [isExtractingFrame, setIsExtractingFrame] = useState(false);
   const [isTestingFade, setIsTestingFade] = useState(false);
   const heroVideoInputRef = useRef<HTMLInputElement>(null);
@@ -471,64 +472,95 @@ export const DimensiSinkiScreen: React.FC<DimensiSinkiScreenProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('video/')) {
+    const isVideoFile =
+      file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name);
+    if (!isVideoFile) {
       onShowToast('Format file harus berupa video (.mp4, .webm, .mov)!');
+      e.target.value = '';
       return;
     }
 
+    const resolvedMime =
+      file.type && file.type.startsWith('video/')
+        ? file.type
+        : file.name.toLowerCase().endsWith('.webm')
+        ? 'video/webm'
+        : file.name.toLowerCase().endsWith('.mov')
+        ? 'video/quicktime'
+        : 'video/mp4';
+
     try {
       setIsUploadingVideo(true);
-      onShowToast('Memproses video & mengambil gambar awal otomatis...');
+      setVideoUploadProgress(1);
+      setVideoUploadError(null);
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      onShowToast(`Mengunggah video (${sizeMb} MB) langsung ke Supabase Cloud...`);
 
-      // 1. Ekstrak frame awal otomatis sebagai gambar poster awalan
-      let extractedPoster: string | null = null;
-      try {
-        setIsExtractingFrame(true);
-        extractedPoster = await extractVideoFrame(file, 0.5);
-      } catch (extractErr) {
-        console.warn('Frame extraction notice:', extractErr);
-      } finally {
-        setIsExtractingFrame(false);
-      }
-
-      // Referensi video lama untuk dibersihkan dari storage Supabase
+      // Referensi video lama untuk dibersihkan dari storage Supabase setelah video baru sukses tersimpan
       const previousVideoUrl = heroVideoUrl;
 
-      // 2. Upload video ke Supabase Storage (sinki-media/hero_video.mp4) dan otomatis hapus video lama
-      onShowToast('Menghapus video lama & mengunggah video baru ke Supabase Cloud...');
-      const cloudVideoUrl = await uploadVideoDirectlyToSupabase('hero_video.mp4', file, file.type, previousVideoUrl);
-      const finalVideoUrl = cloudVideoUrl || URL.createObjectURL(file);
+      // 1. Jalankan ekstraksi frame poster secara PARALEL agar tidak memperlambat dimulainya upload
+      setIsExtractingFrame(true);
+      const framePromise = extractVideoFrame(file, 0.5)
+        .catch((extractErr) => {
+          console.warn('Frame extraction notice:', extractErr);
+          return null;
+        })
+        .finally(() => {
+          setIsExtractingFrame(false);
+        });
 
-      setHeroVideoUrl(finalVideoUrl);
-      setVideoUrlInput(finalVideoUrl);
-      setHeroMediaType('video');
+      // 2. Upload langsung Browser -> Supabase via Signed Upload URL (1 jalur + progress %)
+      const uploadPromise = uploadVideoDirectlyToSupabase(
+        file.name || 'hero_video.mp4',
+        file,
+        resolvedMime,
+        {
+          pin: '1995',
+          onProgress: (pct) => setVideoUploadProgress(pct),
+        }
+      );
 
-      if (extractedPoster) {
-        setHeroVideoPoster(extractedPoster);
-      }
+      const [cloudVideoUrl, extractedPoster] = await Promise.all([uploadPromise, framePromise]);
 
-      await saveHeroVideoSettingsToServer(
+      // 3. Simpan konfigurasi permanen & hapus video lama di server dalam satu transaksi
+      const saved = await saveHeroVideoSettingsToServer(
         {
           heroMediaType: 'video',
-          heroVideoUrl: finalVideoUrl,
+          heroVideoUrl: cloudVideoUrl,
           oldVideoUrlToDelete: previousVideoUrl,
           ...(extractedPoster ? { heroVideoPoster: extractedPoster } : {}),
         },
         '1995'
       );
 
+      if (!saved) {
+        throw new Error('Video terunggah ke Supabase, tetapi gagal menyimpan pengaturan ke server.');
+      }
+
+      setHeroVideoUrl(cloudVideoUrl);
+      setVideoUrlInput(cloudVideoUrl);
+      setHeroMediaType('video');
+
+      if (extractedPoster) {
+        setHeroVideoPoster(extractedPoster);
+      }
+
       onHeroVideoUpdated?.({
         heroMediaType: 'video',
-        heroVideoUrl: finalVideoUrl,
+        heroVideoUrl: cloudVideoUrl,
         ...(extractedPoster ? { heroVideoPoster: extractedPoster } : {}),
       });
 
-      onShowToast('Video baru aktif & video lama di Supabase otomatis terhapus! ✅');
-    } catch (err) {
+      onShowToast('Video baru aktif di Beranda & video lama otomatis dibersihkan! ✅');
+    } catch (err: any) {
       console.error('Error uploading video:', err);
-      onShowToast('Gagal mengunggah video.');
+      const errMsg = err?.message || 'Gagal mengunggah video ke Supabase.';
+      setVideoUploadError(errMsg);
+      onShowToast(errMsg);
     } finally {
       setIsUploadingVideo(false);
+      setVideoUploadProgress(0);
       e.target.value = '';
     }
   };
@@ -542,8 +574,10 @@ export const DimensiSinkiScreen: React.FC<DimensiSinkiScreenProps> = ({
 
     try {
       setIsUploadingVideo(true);
+      setVideoUploadError(null);
       onShowToast('Menyimpan tautan video & menyinkronkan frame cover...');
 
+      const previousVideoUrl = heroVideoUrl;
       let extractedPoster: string | null = null;
       try {
         extractedPoster = await extractVideoFrame(trimmed, 0.5);
@@ -551,20 +585,25 @@ export const DimensiSinkiScreen: React.FC<DimensiSinkiScreenProps> = ({
         console.warn('Remote URL extraction notice:', extractErr);
       }
 
+      const saved = await saveHeroVideoSettingsToServer(
+        {
+          heroMediaType: 'video',
+          heroVideoUrl: trimmed,
+          oldVideoUrlToDelete: previousVideoUrl,
+          ...(extractedPoster ? { heroVideoPoster: extractedPoster } : {}),
+        },
+        '1995'
+      );
+
+      if (!saved) {
+        throw new Error('Gagal menyimpan tautan video ke server.');
+      }
+
       setHeroVideoUrl(trimmed);
       setHeroMediaType('video');
       if (extractedPoster) {
         setHeroVideoPoster(extractedPoster);
       }
-
-      await saveHeroVideoSettingsToServer(
-        {
-          heroMediaType: 'video',
-          heroVideoUrl: trimmed,
-          ...(extractedPoster ? { heroVideoPoster: extractedPoster } : {}),
-        },
-        '1995'
-      );
 
       onHeroVideoUpdated?.({
         heroMediaType: 'video',
@@ -577,9 +616,9 @@ export const DimensiSinkiScreen: React.FC<DimensiSinkiScreenProps> = ({
           ? 'Video tersimpan & cover otomatis mengikuti gambar video baru! ✅'
           : 'Tautan video berhasil disimpan! ✅'
       );
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      onShowToast('Gagal menyimpan URL video.');
+      onShowToast(err?.message || 'Gagal menyimpan URL video.');
     } finally {
       setIsUploadingVideo(false);
     }
@@ -632,10 +671,6 @@ export const DimensiSinkiScreen: React.FC<DimensiSinkiScreenProps> = ({
       setHeroVideoUrl('');
       setVideoUrlInput('');
       setHeroMediaType('image');
-
-      if (oldUrl) {
-        deleteFileFromSupabase(oldUrl).catch(() => {});
-      }
 
       await saveHeroVideoSettingsToServer(
         {
@@ -2769,6 +2804,7 @@ export const DimensiSinkiScreen: React.FC<DimensiSinkiScreenProps> = ({
                         {heroVideoUrl ? (
                           <>
                             <video
+                              key={heroVideoUrl}
                               src={heroVideoUrl}
                               poster={heroVideoPoster || currentChibi || undefined}
                               autoPlay
@@ -2865,11 +2901,38 @@ export const DimensiSinkiScreen: React.FC<DimensiSinkiScreenProps> = ({
                           className="flex-1 py-2.5 px-3 rounded-[8px] bg-gradient-to-r from-[#DFB76C] via-[#C5A059] to-[#A07C3A] hover:brightness-105 text-slate-950 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all disabled:opacity-50"
                         >
                           <Upload size={14} />
-                          <span>{isUploadingVideo ? 'Mengunggah Video...' : 'Pilih File Video Baru'}</span>
+                          <span>
+                            {isUploadingVideo
+                              ? `Mengunggah Video... ${videoUploadProgress}%`
+                              : 'Pilih File Video Baru'}
+                          </span>
                         </button>
                       </div>
+
+                      {isUploadingVideo && (
+                        <div className="space-y-1.5">
+                          <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                            <div
+                              className="h-full bg-gradient-to-r from-[#DFB76C] to-[#F3E6C8] transition-all duration-200"
+                              style={{ width: `${Math.max(4, videoUploadProgress)}%` }}
+                            />
+                          </div>
+                          <span className="text-[11px] text-[#E8C782] block tabular-nums">
+                            {videoUploadProgress < 100
+                              ? `Mengirim langsung ke Supabase Cloud (${videoUploadProgress}%)...`
+                              : 'Menyimpan konfigurasi & memperbarui Beranda...'}
+                          </span>
+                        </div>
+                      )}
+
+                      {videoUploadError && (
+                        <div className="p-2.5 rounded-[6px] bg-rose-500/10 border border-rose-500/35 text-xs text-rose-300 leading-[1.4]">
+                          {videoUploadError}
+                        </div>
+                      )}
+
                       <p className="text-xs text-slate-400 leading-[1.45]">
-                        Otomatis disimpan permanen ke Supabase CDN & diekstrak frame gambarnya.
+                        Langsung dikirim ke Supabase CDN & frame cover diambil otomatis. Untuk putar cepat di HP pengunjung, disarankan MP4 (H.264).
                       </p>
                     </div>
 

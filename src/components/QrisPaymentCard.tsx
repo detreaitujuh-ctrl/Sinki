@@ -315,7 +315,7 @@ export const QrisPaymentCard: React.FC<QrisPaymentCardProps> = ({
                     type="button"
                     disabled={isUploading}
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full py-2.5 px-4 rounded-[8px] bg-gradient-to-r from-[#DFB76C] via-[#C5A059] to-[#A07C3A] hover:brightness-105 text-slate-950 font-body font-semibold text-sm flex items-center justify-center gap-2 transition-all active:scale-95 shadow-lg shadow-amber-500/20 disabled:opacity-50"
+                    className="w-full py-2.5 px-4 rounded-[8px] bg-gradient-to-r from-[#DFB76C] via-[#C5A059] to-[#A07C3A] hover:brightness-105 text-slate-950 font-body font-semibold text-sm flex items-center justify-center gap-2 transition-all active:scale-95 shadow-lg shadow-black/30 disabled:opacity-50"
                   >
                     <Upload size={15} />
                     <span>{isUploading ? 'Menyimpan Foto...' : 'Pilih File Foto QRIS Asli'}</span>

@@ -3,6 +3,7 @@ import {
   ShoppingBag,
   ChevronRight,
   ArrowLeft,
+  ArrowRight,
   Mic,
   MicOff,
   Volume2,
@@ -12,12 +13,18 @@ import {
   History,
   X,
   Zap,
-  User,
-  RotateCcw,
   AlertCircle,
+  Keyboard,
+  Wand2,
 } from 'lucide-react';
 import { PerfumeItem, CollectionCategoryKey } from '../data/perfumes';
 import masterBottleTransparent from '../assets/images/sinki_master_bottle_transparent.png';
+import modalDailyFreshImg from '../assets/images/modal_daily_fresh_1794664133211.webp';
+import modalProfessionalImg from '../assets/images/modal_professional_1794664134621.webp';
+import modalAttractionImg from '../assets/images/modal_attraction_1794664138728.webp';
+import modalLuxuryImg from '../assets/images/modal_luxury_1794664135245.webp';
+import modalViralHitsImg from '../assets/images/modal_viral_hits_1794664135877.webp';
+import modalNewTrendingImg from '../assets/images/modal_new_trending_1794664138504.webp';
 import { LuxuryThemeId } from '../utils/themeStorage';
 import { CATEGORY_ARTWORK, CATEGORY_VISUAL_STYLE, Category3DIcon } from './CollectionScreen';
 import {
@@ -44,98 +51,57 @@ interface AromaMatchScreenProps {
   themeId?: LuxuryThemeId | string;
 }
 
-// 3 Pilihan Bersih & Lapang untuk Persona (Kuis Manual Langkah 1)
-const PERSONA_OPTIONS: Array<{
-  id: string;
-  title: string;
-  subtitle: string;
-  icon: string;
-  categoryKey: CollectionCategoryKey;
-}> = [
-  {
-    id: 'pria',
-    title: 'Pria (Gentleman)',
-    subtitle: 'Karakter maskulin, berkarisma, dan tegas',
-    icon: '👔',
-    categoryKey: 'professional',
-  },
-  {
-    id: 'wanita',
-    title: 'Wanita (Feminine)',
-    subtitle: 'Karakter anggun, mempesona, dan manis',
-    icon: '👗',
-    categoryKey: 'attraction',
-  },
-  {
-    id: 'unisex',
-    title: 'Netral (Unisex)',
-    subtitle: 'Karakter segar, bersih, dan fleksibel',
-    icon: '🧥',
-    categoryKey: 'daily_fresh',
-  },
-];
+const MODAL_CATEGORY_BACKDROP: Record<CollectionCategoryKey, string> = {
+  daily_fresh: modalDailyFreshImg,
+  professional: modalProfessionalImg,
+  attraction: modalAttractionImg,
+  luxury: modalLuxuryImg,
+  viral_hits: modalViralHitsImg,
+  new_trending: modalNewTrendingImg,
+};
 
-// 3 Pilihan Bersih & Lapang untuk Suasana Penggunaan (Kuis Manual Langkah 2)
-const OCCASION_OPTIONS: Array<{
-  id: string;
-  title: string;
-  subtitle: string;
-  icon: string;
-  categoryKey: CollectionCategoryKey;
-}> = [
-  {
-    id: 'harian',
-    title: 'Harian & Kerja Kantor',
-    subtitle: 'Ruangan ber-AC, rapi, dan tidak bikin pusing',
-    icon: '💼',
-    categoryKey: 'professional',
+const RESULT_CATEGORY_AURA: Record<
+  CollectionCategoryKey,
+  { glow: string; objectPos: string; accentText: string }
+> = {
+  daily_fresh: {
+    glow: 'radial-gradient(85% 80% at 85% 75%, rgba(56, 189, 248, 0.24) 0%, rgba(16, 185, 129, 0.14) 48%, transparent 82%)',
+    objectPos: 'object-[82%_75%]',
+    accentText: 'text-sky-200',
   },
-  {
-    id: 'malam',
-    title: 'Kencan & Acara Malam',
-    subtitle: 'Makan malam romantis, hangat, dan intim',
-    icon: '🌙',
-    categoryKey: 'attraction',
+  professional: {
+    glow: 'radial-gradient(85% 80% at 85% 70%, rgba(167, 243, 208, 0.18) 0%, rgba(16, 185, 129, 0.12) 48%, transparent 82%)',
+    objectPos: 'object-[84%_70%]',
+    accentText: 'text-[#D8F3E4]',
   },
-  {
-    id: 'siang',
-    title: 'Santai & Hangout Siang',
-    subtitle: 'Siang cerah, luar ruangan, dan udara segar',
-    icon: '☀️',
-    categoryKey: 'new_trending',
+  attraction: {
+    glow: 'radial-gradient(85% 80% at 82% 72%, rgba(244, 63, 94, 0.24) 0%, rgba(16, 185, 129, 0.12) 48%, transparent 82%)',
+    objectPos: 'object-[78%_68%]',
+    accentText: 'text-rose-200',
   },
-];
+  luxury: {
+    glow: 'radial-gradient(85% 80% at 85% 72%, rgba(184, 245, 208, 0.22) 0%, rgba(16, 185, 129, 0.14) 48%, transparent 82%)',
+    objectPos: 'object-[84%_72%]',
+    accentText: 'text-[#E6FAF0]',
+  },
+  viral_hits: {
+    glow: 'radial-gradient(85% 80% at 85% 72%, rgba(167, 243, 208, 0.20) 0%, rgba(16, 185, 129, 0.12) 48%, transparent 82%)',
+    objectPos: 'object-[84%_72%]',
+    accentText: 'text-[#CFFAEA]',
+  },
+  new_trending: {
+    glow: 'radial-gradient(85% 80% at 85% 75%, rgba(163, 230, 53, 0.22) 0%, rgba(16, 185, 129, 0.14) 48%, transparent 82%)',
+    objectPos: 'object-[84%_76%]',
+    accentText: 'text-lime-200',
+  },
+};
 
-// 3 Pilihan Bersih & Lapang untuk Kesan Wangi Utama (Kuis Manual Langkah 3)
-const SCENT_VIBE_OPTIONS: Array<{
-  id: string;
-  title: string;
-  subtitle: string;
-  icon: string;
-  categoryKey: CollectionCategoryKey;
-}> = [
-  {
-    id: 'segar',
-    title: 'Segar Dingin & Bersih',
-    subtitle: 'Sensasi semilir laut, citrus segar, dan bersih',
-    icon: '🌊',
-    categoryKey: 'daily_fresh',
-  },
-  {
-    id: 'manis',
-    title: 'Manis Mewah & Menggoda',
-    subtitle: 'Sensasi vanila lembut, creamy, dan bikin rindu',
-    icon: '🍦',
-    categoryKey: 'luxury',
-  },
-  {
-    id: 'hangat',
-    title: 'Hangat & Berkarisma',
-    subtitle: 'Sensasi amber berkelas, rempah, dan kayu cedar',
-    icon: '🪵',
-    categoryKey: 'viral_hits',
-  },
-];
+const FLOATING_CARD_STYLE: React.CSSProperties = {
+  background:
+    'linear-gradient(155deg, rgba(4, 15, 9, 0.72) 0%, rgba(4, 15, 9, 0.46) 60%, rgba(4, 15, 9, 0.24) 100%)',
+  boxShadow:
+    '0 12px 28px -8px rgba(0, 0, 0, 0.56), inset 0 1px 0 0 rgba(255, 255, 255, 0.20)',
+};
 
 function resolveMatchCategoryKey(
   match: MinskiRecommendationResult | null,
@@ -212,20 +178,45 @@ function int16ToBase64(int16: Int16Array): string {
   return window.btoa(binary);
 }
 
-// Convert Base64 (24kHz 16-bit PCM from Gemini Live) to Float32Array
-function base64To24kFloat32(base64: string): Float32Array {
+// Convert Base64 (16-bit signed LE PCM from Gemini Live) to Float32Array with odd-byte alignment guard
+function base64ToPcmFloat32(
+  base64: string,
+  pendingOddByteRef: React.MutableRefObject<number | null>
+): Float32Array {
   const binaryString = window.atob(base64);
   const len = binaryString.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i++) {
-    bytes[i] = binaryString.charCodeAt(i);
+  if (len === 0) return new Float32Array(0);
+
+  const hasCarry = pendingOddByteRef.current !== null;
+  const totalBytes = len + (hasCarry ? 1 : 0);
+  const sampleCount = Math.floor(totalBytes / 2);
+  const float32 = new Float32Array(sampleCount);
+
+  let readIdx = 0;
+  let outIdx = 0;
+
+  if (hasCarry && len >= 1) {
+    const lo = pendingOddByteRef.current!;
+    const hi = binaryString.charCodeAt(0) & 0xff;
+    const val = ((lo | (hi << 8)) << 16) >> 16;
+    float32[outIdx++] = val / 32768.0;
+    pendingOddByteRef.current = null;
+    readIdx = 1;
   }
-  const int16 = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2);
-  const float32 = new Float32Array(int16.length);
-  for (let i = 0; i < int16.length; i++) {
-    float32[i] = int16[i] / 32768.0;
+
+  while (readIdx + 1 < len && outIdx < sampleCount) {
+    const lo = binaryString.charCodeAt(readIdx) & 0xff;
+    const hi = binaryString.charCodeAt(readIdx + 1) & 0xff;
+    const val = ((lo | (hi << 8)) << 16) >> 16;
+    float32[outIdx++] = val / 32768.0;
+    readIdx += 2;
   }
-  return float32;
+
+  if (readIdx < len) {
+    pendingOddByteRef.current = binaryString.charCodeAt(readIdx) & 0xff;
+  }
+
+  return outIdx === float32.length ? float32 : float32.subarray(0, outIdx);
 }
 
 export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
@@ -239,12 +230,8 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
   themeId,
 }) => {
   const isBotanical = themeId === 'botanical-crystal';
-  // Screen mode: 'minski' (AI Voice) | 'manual' (3-step quiz) | 'result'
-  const [screenMode, setScreenMode] = useState<'minski' | 'manual' | 'result'>('minski');
-  const [manualStep, setManualStep] = useState<1 | 2 | 3 | 'calculating'>(1);
-  const [selectedPersona, setSelectedPersona] = useState<string | null>(null);
-  const [selectedOccasion, setSelectedOccasion] = useState<string | null>(null);
-  const [selectedVibe, setSelectedVibe] = useState<string | null>(null);
+  // Screen mode: 'minski' (AI Voice & Chat) | 'result' (Hasil Racikan)
+  const [screenMode, setScreenMode] = useState<'minski' | 'result'>('minski');
   const [matchResult, setMatchResult] = useState<MinskiRecommendationResult | null>(null);
   const [viewTransitionKey, setViewTransitionKey] = useState<number>(0);
 
@@ -262,7 +249,6 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
   const [chatHistory, setChatHistory] = useState<Array<{ sender: 'user' | 'minski'; text: string; time: string }>>([]);
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
   const [micDenied, setMicDenied] = useState<boolean>(false);
-  const [showPermissionPrompt, setShowPermissionPrompt] = useState<boolean>(true);
 
   // Engine Status
   const [activeEngine, setActiveEngine] = useState<'gemini-live' | 'fallback-speech'>('gemini-live');
@@ -287,7 +273,6 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
   const handleSendTextMessageRef = useRef<(text: string) => Promise<void>>(async () => {});
   const fallbackSpeechRef = useRef<(() => void) | null>(null);
   const currentOutputTranscriptRef = useRef<string>('');
-  const craftingTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const lastActivityTimeRef = useRef<number>(Date.now());
   const hasDeliveredRecommendationRef = useRef<boolean>(false);
   const speakingStartTimeRef = useRef<number>(0);
@@ -306,6 +291,9 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
   const speechAccumMsRef = useRef<number>(0);
   const preRollFramesRef = useRef<string[]>([]);
   const lastSubmittedSpeechRef = useRef<{ text: string; at: number }>({ text: '', at: 0 });
+  const pendingOddByteRef = useRef<number | null>(null);
+  const pendingPcmQueueRef = useRef<Array<{ audio: string; sampleRate: number }>>([]);
+  const isResumingOutputCtxRef = useRef<boolean>(false);
 
   const onShowToastRef = useRef(onShowToast);
   useEffect(() => {
@@ -355,6 +343,9 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
       } catch {}
     });
     activeGainsRef.current = [];
+    pendingOddByteRef.current = null;
+    pendingPcmQueueRef.current = [];
+    isResumingOutputCtxRef.current = false;
 
     if (outputAudioCtxRef.current) {
       nextPlaybackTimeRef.current = outputAudioCtxRef.current.currentTime;
@@ -662,10 +653,15 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
     isSpeakingRef.current = false;
   }, [stopAllAudio, stopSpeechRecognitionFallback]);
 
-  // Play audio chunk from Gemini Live (24kHz PCM) with single audio lock
-  const schedule24kPcmChunk = useCallback((base64Audio: string) => {
+  // Play audio chunk from Gemini Live (PCM16) with single audio lock, native AudioContext rate & jitter guard
+  const schedule24kPcmChunk = useCallback((base64Audio: string, chunkSampleRate = 24000) => {
     if (isMutedRef.current) return;
     if (Date.now() < suppressLiveAudioUntilRef.current) return;
+
+    const validRate =
+      Number.isFinite(chunkSampleRate) && chunkSampleRate >= 8000 && chunkSampleRate <= 48000
+        ? chunkSampleRate
+        : 24000;
 
     // Pastikan suara Kore HTTP tidak ikut berbunyi saat Live PCM sedang berjalan
     if (fallbackSpeechRef.current) {
@@ -678,18 +674,59 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
 
     if (!outputAudioCtxRef.current) {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      outputAudioCtxRef.current = new AudioCtx({ sampleRate: 24000 });
+      outputAudioCtxRef.current = new AudioCtx();
     }
 
     const ctx = outputAudioCtxRef.current;
+
+    // Tunggu AudioContext benar-benar 'running' sebelum menjadwalkan chunk agar tidak menumpuk di currentTime=0
     if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
+      pendingPcmQueueRef.current.push({ audio: base64Audio, sampleRate: validRate });
+      if (!isResumingOutputCtxRef.current) {
+        isResumingOutputCtxRef.current = true;
+        ctx
+          .resume()
+          .then(() => {
+            isResumingOutputCtxRef.current = false;
+            const queued = pendingPcmQueueRef.current.splice(0);
+            for (const item of queued) {
+              schedule24kPcmChunk(item.audio, item.sampleRate);
+            }
+          })
+          .catch(() => {
+            isResumingOutputCtxRef.current = false;
+          });
+      }
+      return;
     }
 
-    const float32Data = base64To24kFloat32(base64Audio);
+    const float32Data = base64ToPcmFloat32(base64Audio, pendingOddByteRef);
     if (!float32Data || float32Data.length === 0) return;
 
-    const audioBuffer = ctx.createBuffer(1, float32Data.length, 24000);
+    const currentTime = ctx.currentTime;
+    const INITIAL_JITTER_LEAD = 0.11;
+    const UNDERRUN_RECOVERY_LEAD = 0.045;
+    let isFreshOrRecovered = false;
+
+    if (nextPlaybackTimeRef.current <= currentTime + 0.002) {
+      isFreshOrRecovered = true;
+      if (activeSourcesRef.current.length > 0) {
+        nextPlaybackTimeRef.current = currentTime + UNDERRUN_RECOVERY_LEAD;
+      } else {
+        nextPlaybackTimeRef.current = currentTime + INITIAL_JITTER_LEAD;
+        speakingStartTimeRef.current = Date.now();
+      }
+    }
+
+    // Soft 2ms fade-in ONLY after silence/jitter gap to prevent harsh clicks without dulling continuous speech
+    if (isFreshOrRecovered && float32Data.length > 4) {
+      const fadeSamples = Math.min(Math.floor(validRate * 0.002), float32Data.length);
+      for (let i = 0; i < fadeSamples; i++) {
+        float32Data[i] *= i / fadeSamples;
+      }
+    }
+
+    const audioBuffer = ctx.createBuffer(1, float32Data.length, validRate);
     audioBuffer.getChannelData(0).set(float32Data);
 
     const source = ctx.createBufferSource();
@@ -697,21 +734,9 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
 
     const gainNode = ctx.createGain();
 
-    const currentTime = ctx.currentTime;
-    const INITIAL_JITTER_LEAD = 0.035;
-
     if (speakingEndDebounceRef.current) {
       clearTimeout(speakingEndDebounceRef.current);
       speakingEndDebounceRef.current = null;
-    }
-
-    if (nextPlaybackTimeRef.current < currentTime) {
-      if (activeSourcesRef.current.length > 0) {
-        nextPlaybackTimeRef.current = currentTime;
-      } else {
-        nextPlaybackTimeRef.current = currentTime + INITIAL_JITTER_LEAD;
-        speakingStartTimeRef.current = Date.now();
-      }
     }
 
     const startTime = Math.max(currentTime, nextPlaybackTimeRef.current);
@@ -867,7 +892,7 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
             lastActivityTimeRef.current = Date.now();
           } else if (msg.type === 'audio' && msg.audio) {
             lastActivityTimeRef.current = Date.now();
-            schedule24kPcmChunk(msg.audio);
+            schedule24kPcmChunk(msg.audio, msg.sampleRate || 24000);
           } else if (msg.type === 'input_transcript') {
             lastActivityTimeRef.current = Date.now();
             setLiveUserTranscript((prev) => (prev ? `${prev} ${msg.text}` : msg.text));
@@ -878,10 +903,12 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
           } else if (msg.type === 'interrupted') {
             lastActivityTimeRef.current = Date.now();
             suppressLiveAudioUntilRef.current = 0;
+            pendingOddByteRef.current = null;
             handleBargeIn(false);
           } else if (msg.type === 'turn_complete') {
             lastActivityTimeRef.current = Date.now();
             suppressLiveAudioUntilRef.current = 0;
+            pendingOddByteRef.current = null;
             const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
             if (currentOutputTranscriptRef.current) {
               setChatHistory((prev) => [
@@ -966,7 +993,7 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
       }
 
       if (!outputAudioCtxRef.current) {
-        outputAudioCtxRef.current = new AudioCtx({ sampleRate: 24000 });
+        outputAudioCtxRef.current = new AudioCtx();
       }
       if (outputAudioCtxRef.current.state === 'suspended') {
         outputAudioCtxRef.current.resume().catch(() => {});
@@ -993,8 +1020,8 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
       lowpass.Q.setValueAtTime(0.707, inputCtx.currentTime);
       lowpassFilterRef.current = lowpass;
 
-      // Buffer 2048 (~42ms di 48kHz) untuk jeda minimal & timing 300ms presisi
-      const processor = inputCtx.createScriptProcessor(2048, 1, 1);
+      // Buffer 4096 (~85ms di 48kHz) untuk mengurangi beban main-thread mobile & mencegah audio jitter/patah-patah
+      const processor = inputCtx.createScriptProcessor(4096, 1, 1);
       scriptProcessorRef.current = processor;
 
       processor.onaudioprocess = (e) => {
@@ -1110,6 +1137,16 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
       onShowToastRef.current?.('Sesi suara MinSKI selesai (Standby)');
     } else {
       stopAllAudio();
+      // Inisialisasi & buka kunci AudioContext output secara sinkron dalam gestur klik pengguna (native rate)
+      if (!outputAudioCtxRef.current) {
+        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+        if (AudioCtx) {
+          outputAudioCtxRef.current = new AudioCtx();
+        }
+      }
+      if (outputAudioCtxRef.current && outputAudioCtxRef.current.state === 'suspended') {
+        outputAudioCtxRef.current.resume().catch(() => {});
+      }
       lastActivityTimeRef.current = Date.now();
       hasDeliveredRecommendationRef.current = false;
       hasSwitchedToFallbackRef.current = false;
@@ -1242,48 +1279,12 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
     setIsVoiceMode(false);
     isVoiceModeRef.current = false;
     setScreenMode('minski');
-    setManualStep(1);
-    setSelectedPersona(null);
-    setSelectedOccasion(null);
-    setSelectedVibe(null);
     setMatchResult(null);
     setLiveUserTranscript('');
     setMinskiDialogue(DEFAULT_MINSKI_GREETING);
     setChatHistory([]);
     setViewTransitionKey((k) => k + 1);
   }, [cleanupAudio]);
-
-  // Handler Kuis Manual
-  const handleSelectPersona = (id: string) => {
-    setSelectedPersona(id);
-    setTimeout(() => setManualStep(2), 220);
-  };
-
-  const handleSelectOccasion = (id: string) => {
-    setSelectedOccasion(id);
-    setTimeout(() => setManualStep(3), 220);
-  };
-
-  const handleSelectVibe = (id: string) => {
-    setSelectedVibe(id);
-    setManualStep('calculating');
-
-    const query = `${selectedPersona || 'unisex'} ${selectedOccasion || 'harian'} ${id}`;
-    const result = resolveMinskiRecommendation(
-      query,
-      catalog,
-      top11Photos,
-      masterFlaconPhoto
-    );
-
-    const t1 = setTimeout(() => {
-      setMatchResult(result);
-      setScreenMode('result');
-      speakWithKoreLock(result.shortVoiceSpeech);
-    }, 2800);
-
-    craftingTimersRef.current = [t1];
-  };
 
   const handleOrderResult = () => {
     if (!matchResult) return;
@@ -1398,38 +1399,60 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
   // ==========================================
   // 1. TAMPILAN HASIL RACIK AROMA
   // ==========================================
+  const matchedCategoryKey = resolveMatchCategoryKey(matchResult, catalog);
+  const matchedCatImage = CATEGORY_ARTWORK[matchedCategoryKey];
+  const matchedCatVisual = CATEGORY_VISUAL_STYLE[matchedCategoryKey];
+  const resultBackdropImg = MODAL_CATEGORY_BACKDROP[matchedCategoryKey];
+  const resultAura = RESULT_CATEGORY_AURA[matchedCategoryKey];
+
+  // ==========================================
+  // 1. TAMPILAN HASIL RACIK AROMA (2.5D BOTANICAL SHOWCASE)
+  // ==========================================
   if (screenMode === 'result' && matchResult) {
     return (
       <div
         key={`step-result-${viewTransitionKey}`}
         className={`relative w-full h-full flex flex-col overflow-y-auto no-scrollbar text-slate-100 sinki-screen-soft-fade select-none pb-24 sm:pb-28 ${
-          isBotanical ? 'sinki-botanical-collection' : ''
+          isBotanical ? 'sinki-botanical-collection' : 'bg-[#08080b]'
         }`}
       >
-        {!isBotanical && (
-          <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-            <div className="absolute inset-0 bg-[#08080b] sinki-match-result-base" />
-            <div
-              className="absolute -top-10 left-1/2 -translate-x-1/2 w-80 h-96 pointer-events-none"
-              style={{
-                background:
-                  'radial-gradient(ellipse at 50% 0%, var(--arch-glow-tl) 0%, var(--arch-glow-tl-mid) 45%, transparent 75%)',
-              }}
-            />
-          </div>
-        )}
+        {/* Single Unified Category Photography Backdrop (Same Craftsmanship as Ambil Aroma Ini) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+        >
+          <img
+            src={resultBackdropImg}
+            alt=""
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className={`w-full h-full object-cover ${resultAura.objectPos} sinki-modal-depth-art opacity-80`}
+          />
+          <div
+            className="absolute inset-0"
+            style={{ background: resultAura.glow }}
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(3, 11, 7, 0.78) 0%, rgba(3, 11, 7, 0.42) 38%, rgba(3, 11, 7, 0.65) 75%, rgba(3, 11, 7, 0.92) 100%)',
+            }}
+          />
+        </div>
 
-        <div className="relative z-20 w-full max-w-md mx-auto px-4 pt-3 sm:pt-4 shrink-0 flex items-center justify-between">
+        {/* Top Bar */}
+        <div className="relative z-20 w-full max-w-md mx-auto px-4 pt-3.5 shrink-0 flex items-center justify-between">
           <button
             type="button"
             onClick={handleReset}
-            className={`py-1.5 px-3 text-[11px] font-semibold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer ${
+            className={`min-h-[38px] py-1.5 px-3.5 text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               isBotanical
-                ? 'rounded-full sinki-botanical-pill text-white hover:border-[#F2E0A8]/80'
-                : 'rounded-[6px] sinki-arch-bar backdrop-blur-md border border-[#DFB76C]/35 text-slate-200 hover:text-white shadow-md'
+                ? 'rounded-full sinki-botanical-back-btn text-white hover:border-[#B8F5D0]/80'
+                : 'rounded-[8px] sinki-arch-bar backdrop-blur-md border border-[#DFB76C]/35 text-slate-200 hover:text-white shadow-md'
             }`}
           >
-            <ArrowLeft size={12} className={isBotanical ? 'text-white' : 'text-[#DFB76C]'} />
+            <ArrowLeft size={14} className={isBotanical ? 'text-[#B8F5D0]' : 'text-[#DFB76C]'} />
             <span>Tanya MinSKI Lagi</span>
           </button>
 
@@ -1440,55 +1463,103 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
               setIsMuted((prev) => !prev);
               onShowToastRef.current?.(!isMuted ? 'Suara dinonaktifkan' : 'Suara aktif 🔊');
             }}
-            className={`p-2 transition-all cursor-pointer ${
+            className={`w-9 h-9 flex items-center justify-center transition-all cursor-pointer shrink-0 ${
               isBotanical
-                ? 'rounded-full sinki-botanical-pill text-white hover:border-[#F2E0A8]/80'
-                : 'rounded-[6px] sinki-arch-bar border border-[#DFB76C]/30 text-amber-200 hover:text-white'
+                ? 'rounded-full sinki-botanical-pill text-white hover:border-[#B8F5D0]/80'
+                : 'rounded-[8px] sinki-arch-bar border border-[#DFB76C]/30 text-amber-200 hover:text-white'
             }`}
+            title={isMuted ? 'Nyalakan Suara' : 'Matikan Suara'}
           >
             {isMuted ? (
-              <VolumeX size={13} className={isBotanical ? 'text-white/80' : 'text-slate-400'} />
+              <VolumeX size={15} className={isBotanical ? 'text-white/80' : 'text-slate-400'} />
             ) : (
-              <Volume2 size={13} className={isBotanical ? 'text-white' : 'text-[#DFB76C]'} />
+              <Volume2 size={15} className={isBotanical ? 'text-[#B8F5D0]' : 'text-[#DFB76C]'} />
             )}
           </button>
         </div>
 
-        <div className="relative z-10 flex-1 flex flex-col items-center justify-center max-w-md mx-auto w-full px-4 my-auto">
-          <div className="text-center mb-3 sm:mb-4 shrink-0">
-            <h2 className="font-heading text-xl sm:text-2xl font-extrabold text-white tracking-[-0.02em] leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
+        {/* Center Showcase */}
+        <div className="relative z-10 flex-1 flex flex-col items-center justify-center max-w-md mx-auto w-full px-4 py-3 my-auto">
+          {/* Category Kicker & Perfume Title */}
+          <div className="text-center mb-3 shrink-0 space-y-1">
+            <div className="inline-flex items-center justify-center gap-1.5 text-xs font-medium">
+              <Category3DIcon
+                id={matchedCategoryKey}
+                sizeClass="w-4 h-4"
+                idPrefix="result-cat"
+              />
+              <span className={`${isBotanical ? resultAura.accentText : 'text-[#DFB76C]'} font-semibold`}>
+                {matchResult.categoryLabel}
+              </span>
+            </div>
+            <h2 className="font-heading text-2xl sm:text-[26px] font-bold text-white tracking-[-0.02em] leading-[1.2] text-balance drop-shadow-[0_2px_14px_rgba(0,0,0,0.92)]">
               {matchResult.perfumeName}
             </h2>
           </div>
 
-          <div className="relative flex flex-col items-center justify-center w-full max-w-sm select-none cursor-pointer">
+          {/* Perfume Bottle Visual */}
+          <div className="relative flex flex-col items-center justify-center w-full max-w-xs py-1 select-none">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-4 rounded-full blur-2xl opacity-55"
+              style={{
+                background: isBotanical
+                  ? 'radial-gradient(circle, rgba(184, 245, 208, 0.24) 0%, transparent 72%)'
+                  : 'radial-gradient(circle, rgba(223, 183, 108, 0.22) 0%, transparent 72%)',
+              }}
+            />
             <img
               src={matchResult.photoUrl}
               alt={matchResult.perfumeName}
               loading="eager"
-              className="max-h-[250px] sm:max-h-[300px] w-auto max-w-[80%] sm:max-w-[74%] object-contain select-none filter drop-shadow-[0_16px_32px_rgba(0,0,0,0.85)] transition-transform duration-300 hover:scale-[1.02]"
+              referrerPolicy="no-referrer"
+              className="relative z-10 max-h-[210px] sm:max-h-[245px] w-auto max-w-[76%] object-contain select-none filter drop-shadow-[0_18px_32px_rgba(0,0,0,0.88)] transition-transform duration-300 hover:scale-[1.02]"
               onError={(e) => {
                 const target = e.target as HTMLImageElement;
                 target.src = masterBottleTransparent || '/assets/sinki-master-flacon-transparent.png';
               }}
             />
-            <div className="w-[48%] sm:w-[52%] h-[8px] bg-black/80 rounded-full blur-[4px] mt-1 pointer-events-none" />
-            <div className="w-[62%] sm:w-[66%] h-[14px] bg-black/45 rounded-full blur-[8px] -mt-1.5 pointer-events-none" />
+            <div className="w-[46%] h-[8px] bg-black/80 rounded-full blur-[4px] mt-1 pointer-events-none" />
+            <div className="w-[62%] h-[14px] bg-black/45 rounded-full blur-[8px] -mt-1.5 pointer-events-none" />
           </div>
 
-          <div className="mt-4 sm:mt-5 max-w-xs mx-auto text-center shrink-0">
-            <p className="font-body text-xs sm:text-[13px] text-amber-100/90 font-normal leading-[1.45] italic drop-shadow-sm px-2">
+          {/* 2.5D Translucent Glass Card: Explanation & Notes */}
+          <div
+            style={FLOATING_CARD_STYLE}
+            className={`mt-4 w-full p-3.5 rounded-[14px] space-y-2.5 backdrop-blur-md ${
+              isBotanical
+                ? 'border border-[#B8F5D0]/28'
+                : 'border border-[#DFB76C]/35'
+            }`}
+          >
+            <p className="font-body text-[12.5px] sm:text-[13px] text-white/95 font-normal leading-[1.52] italic text-center drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
               “{matchResult.hypnoticScript}”
             </p>
+
+            {matchResult.accords && (
+              <div className="pt-2 border-t border-white/12 flex flex-col items-center gap-0.5 text-center">
+                <span className="font-body text-[11px] font-semibold text-[#B8F5D0] tracking-[0.02em]">
+                  Komposisi Utama
+                </span>
+                <span className="font-body text-xs text-white/85 font-medium">
+                  {matchResult.accords}
+                </span>
+              </div>
+            )}
           </div>
 
-          <div className="mt-7 sm:mt-9 mb-1 flex justify-center shrink-0 w-full">
+          {/* Primary Action CTA */}
+          <div className="mt-4 w-full shrink-0">
             <button
               type="button"
               onClick={handleOrderResult}
-              className="py-1.5 px-3.5 rounded-[5px] champagne-gold-btn text-slate-950 font-body text-[10.5px] sm:text-[11px] font-semibold tracking-[0.01em] flex items-center justify-center gap-1.5 shadow-[0_3px_12px_rgba(197,160,89,0.3)] hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer"
+              className={`w-full min-h-[46px] py-3 px-5 rounded-[12px] font-body text-[13px] sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-[0_10px_26px_rgba(0,0,0,0.55)] active:scale-[0.98] transition-all cursor-pointer ${
+                isBotanical
+                  ? 'bg-gradient-to-r from-[#FFFFFF] via-[#E8FFF2] to-[#B8F5D0] text-[#051a0f] hover:brightness-105'
+                  : 'champagne-gold-btn text-slate-950 hover:brightness-105'
+              }`}
             >
-              <ShoppingBag size={12} className="shrink-0" />
+              <ShoppingBag size={16} className="shrink-0" />
               <span>Ambil Racikan Ini Sekarang</span>
             </button>
           </div>
@@ -1498,211 +1569,7 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
   }
 
   // ==========================================
-  // 2. TAMPILAN KUIS MANUAL 3 LANGKAH
-  // ==========================================
-  if (screenMode === 'manual') {
-    const renderQuizOptionCard = (
-      item: { id: string; title: string; subtitle: string; icon: string; categoryKey: CollectionCategoryKey },
-      onSelect: (id: string) => void
-    ) => {
-      const catImage = CATEGORY_ARTWORK[item.categoryKey];
-      const catVisual = CATEGORY_VISUAL_STYLE[item.categoryKey];
-      return (
-        <button
-          key={item.id}
-          type="button"
-          onClick={() => onSelect(item.id)}
-          className={`group relative w-full text-left flex items-center justify-between gap-3.5 overflow-hidden transition-all cursor-pointer active:scale-[0.98] ${
-            isBotanical
-              ? 'p-4 rounded-[15px] sinki-botanical-card min-h-[82px]'
-              : 'p-4 rounded-[8px] border sinki-arch-card sinki-arch-card-interactive'
-          }`}
-        >
-          {isBotanical && catImage && (
-            <>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-40"
-                style={{ background: catVisual.glow }}
-              />
-              <img
-                src={catImage}
-                alt=""
-                aria-hidden="true"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                className={`pointer-events-none absolute right-0 inset-y-0 w-[56%] sm:w-[50%] h-full object-cover ${catVisual.varPos} sinki-botanical-art-variant ${
-                  catVisual.isDarkSubject ? 'sinki-botanical-art-pro' : ''
-                }`}
-              />
-            </>
-          )}
-
-          <div className="relative z-10 flex items-center gap-3.5 min-w-0 flex-1 pr-3">
-            {isBotanical ? (
-              <Category3DIcon
-                id={item.categoryKey}
-                sizeClass="w-6 h-6"
-                idPrefix={`quiz-${item.id}`}
-              />
-            ) : (
-              <span className="text-2xl">{item.icon}</span>
-            )}
-            <div className="min-w-0">
-              <h4
-                className={`font-heading text-sm font-bold ${
-                  isBotanical
-                    ? 'text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.95)]'
-                    : 'text-white'
-                }`}
-              >
-                {item.title}
-              </h4>
-              <p
-                className={`font-body text-xs mt-0.5 leading-[1.38] ${
-                  isBotanical ? 'text-white font-medium' : 'text-slate-300'
-                }`}
-              >
-                {item.subtitle}
-              </p>
-            </div>
-          </div>
-
-          <ChevronRight
-            size={16}
-            className={`relative z-10 shrink-0 transition-transform group-hover:translate-x-0.5 ${
-              isBotanical
-                ? 'text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]'
-                : 'text-[#DFB76C]'
-            }`}
-          />
-        </button>
-      );
-    };
-
-    return (
-      <div
-        className={`relative w-full h-full flex flex-col sinki-arch-canvas text-slate-100 overflow-hidden sinki-screen-soft-fade ${
-          isBotanical ? 'sinki-botanical-collection' : ''
-        }`}
-      >
-        <div className="flex-1 overflow-y-auto no-scrollbar p-4 pb-28 flex flex-col justify-center max-w-md mx-auto w-full">
-          {manualStep === 1 && (
-            <div className="space-y-4">
-              <div className="text-center space-y-1 pb-1">
-                <span
-                  className={`font-body text-[11px] font-semibold tracking-[0.06em] uppercase block ${
-                    isBotanical ? 'sinki-botanical-variant-count' : 'text-[#DFB76C]'
-                  }`}
-                >
-                  Langkah 1 dari 3
-                </span>
-                <h3 className="font-heading text-lg font-bold text-white">Racik Aroma Khas Diri Anda</h3>
-                <p className={`font-body text-xs ${isBotanical ? 'text-white' : 'text-slate-400'}`}>
-                  Pilih karakter persona Anda:
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                {PERSONA_OPTIONS.map((item) => renderQuizOptionCard(item, handleSelectPersona))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setScreenMode('minski')}
-                className={`font-body text-xs hover:underline block mx-auto pt-2 cursor-pointer ${
-                  isBotanical ? 'text-white font-medium' : 'text-[#DFB76C]'
-                }`}
-              >
-                ← Kembali ke Konsultasi Suara MinSKI
-              </button>
-            </div>
-          )}
-
-          {manualStep === 2 && (
-            <div className="space-y-4">
-              <div className="text-center space-y-1 pb-1">
-                <span
-                  className={`font-body text-[11px] font-semibold tracking-[0.06em] uppercase block ${
-                    isBotanical ? 'sinki-botanical-variant-count' : 'text-[#DFB76C]'
-                  }`}
-                >
-                  Langkah 2 dari 3
-                </span>
-                <h3 className="font-heading text-lg font-bold text-white">Momen Penggunaan</h3>
-                <p className={`font-body text-xs ${isBotanical ? 'text-white' : 'text-slate-400'}`}>
-                  Pilih suasana wangi yang diinginkan:
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                {OCCASION_OPTIONS.map((item) => renderQuizOptionCard(item, handleSelectOccasion))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setManualStep(1)}
-                className={`font-body text-xs block mx-auto pt-2 cursor-pointer ${
-                  isBotanical ? 'text-white/95 hover:underline' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                ← Kembali ke Langkah 1
-              </button>
-            </div>
-          )}
-
-          {manualStep === 3 && (
-            <div className="space-y-4">
-              <div className="text-center space-y-1 pb-1">
-                <span
-                  className={`font-body text-[11px] font-semibold tracking-[0.06em] uppercase block ${
-                    isBotanical ? 'sinki-botanical-variant-count' : 'text-[#DFB76C]'
-                  }`}
-                >
-                  Langkah 3 dari 3
-                </span>
-                <h3 className="font-heading text-lg font-bold text-white">Kesan Aroma Utama</h3>
-                <p className={`font-body text-xs ${isBotanical ? 'text-white' : 'text-slate-400'}`}>
-                  Pilih sensasi yang paling nyaman di hidung:
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                {SCENT_VIBE_OPTIONS.map((item) => renderQuizOptionCard(item, handleSelectVibe))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setManualStep(2)}
-                className={`font-body text-xs block mx-auto pt-2 cursor-pointer ${
-                  isBotanical ? 'text-white/95 hover:underline' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                ← Kembali ke Langkah 2
-              </button>
-            </div>
-          )}
-
-          {manualStep === 'calculating' && (
-            <div className="py-10 flex flex-col items-center justify-center text-center space-y-4">
-              <div className="w-12 h-12 rounded-full border-2 border-[#DFB76C] border-t-transparent animate-spin" />
-              <h4 className="font-heading text-base font-semibold text-white">MinSKI Sedang Meracik Aroma...</h4>
-              <p className={`font-body text-xs ${isBotanical ? 'text-white' : 'text-slate-300'}`}>
-                Menyelaraskan bibit murni dengan karakter Kakak
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  const matchedCategoryKey = resolveMatchCategoryKey(matchResult, catalog);
-  const matchedCatImage = CATEGORY_ARTWORK[matchedCategoryKey];
-  const matchedCatVisual = CATEGORY_VISUAL_STYLE[matchedCategoryKey];
-
-  // ==========================================
-  // 3. TAMPILAN UTAMA: REAL-TIME VOICE DUA ARAH (CHATGPT VOICE EXPERIENCE)
+  // 2. TAMPILAN UTAMA: KONSULTASI REAL-TIME MINSKI
   // ==========================================
   return (
     <div
@@ -1710,38 +1577,56 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
         isBotanical ? 'sinki-botanical-collection' : ''
       }`}
     >
-      {/* Halo Background (Non-Botanical Only so Locked Reference Forest Stays Pure) */}
-      {!isBotanical && (
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-80 h-80 bg-[#C5A059]/10 rounded-full blur-[100px] pointer-events-none" />
-      )}
+      {/* Warm Golden-Emerald Sunbeam Atmospheric Overlay (Preserves Forest, Leaves & Water) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0"
+        style={{
+          background: isBotanical
+            ? 'radial-gradient(65% 42% at 68% 6%, rgba(235, 224, 152, 0.22) 0%, rgba(163, 210, 120, 0.08) 46%, transparent 78%), linear-gradient(180deg, rgba(4, 15, 9, 0.18) 0%, rgba(4, 15, 9, 0.08) 38%, rgba(4, 15, 9, 0.42) 100%)'
+            : 'radial-gradient(circle at 50% 25%, rgba(197, 160, 89, 0.14) 0%, transparent 70%)',
+        }}
+      />
 
-      {/* Header Bar */}
-      <header className="relative z-20 w-full max-w-md mx-auto px-4 pt-3 pb-1 shrink-0 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className={`w-2 h-2 rounded-full ${isVoiceMode ? 'bg-emerald-400 animate-pulse' : 'bg-[#DFB76C]'}`} />
+      {/* Header Bar (Circular Back + Frosted Capsule Title + History/Sound) */}
+      <header className="relative z-20 w-full max-w-md mx-auto px-4 pt-3 pb-1 shrink-0 flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={onBackToHome}
+          aria-label="Kembali ke Beranda"
+          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 backdrop-blur-md transition-all active:scale-95 cursor-pointer ${
+            isBotanical
+              ? 'bg-[#081b10]/60 border border-[#B8F5D0]/28 hover:border-[#B8F5D0]/65 shadow-[0_4px_14px_rgba(0,0,0,0.45)]'
+              : 'sinki-arch-bar border border-[#DFB76C]/35 text-slate-200 hover:text-white'
+          }`}
+        >
+          <ArrowLeft size={16} className={isBotanical ? 'text-white' : 'text-[#DFB76C]'} />
+        </button>
+
+        <div className="flex-1 min-w-0 flex items-center justify-center px-2">
           <span
-            className={`font-heading text-xs font-bold tracking-[0.08em] uppercase ${
-              isBotanical ? 'text-white' : 'text-[#DFB76C]'
+            className={`font-body text-[13px] font-medium tracking-[0.04em] truncate drop-shadow-[0_1px_6px_rgba(0,0,0,0.92)] ${
+              isBotanical ? 'text-white/95' : 'text-[#DFB76C]'
             }`}
           >
-            Racik Aroma · MinSKI
+            Racik Aroma · SINKI
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           {chatHistory.length > 0 && (
             <button
               type="button"
               onClick={() => setIsHistoryOpen(true)}
-              className={`py-1 px-2.5 text-[10px] flex items-center gap-1 cursor-pointer transition-all active:scale-95 ${
+              className={`h-9 px-2.5 rounded-full text-[11px] font-medium flex items-center gap-1 cursor-pointer transition-all active:scale-95 whitespace-nowrap backdrop-blur-md ${
                 isBotanical
-                  ? 'rounded-full sinki-botanical-pill text-white hover:border-[#F2E0A8]/80'
-                  : 'rounded-[5px] sinki-arch-bar border border-[#DFB76C]/30 text-amber-200 hover:text-white'
+                  ? 'bg-[#081b10]/60 border border-[#B8F5D0]/28 hover:border-[#B8F5D0]/65 text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)]'
+                  : 'sinki-arch-bar border border-[#DFB76C]/30 text-amber-200 hover:text-white'
               }`}
               title="Lihat Riwayat Konsultasi"
             >
-              <History size={12} className={isBotanical ? 'text-white' : 'text-[#DFB76C]'} />
-              <span>{chatHistory.length}</span>
+              <History size={13} className={isBotanical ? 'text-[#B8F5D0]' : 'text-[#DFB76C]'} />
+              <span className="tabular-nums">{chatHistory.length}</span>
             </button>
           )}
 
@@ -1752,183 +1637,283 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
               setIsMuted((prev) => !prev);
               onShowToastRef.current?.(!isMuted ? 'Suara dinonaktifkan' : 'Suara aktif 🔊');
             }}
-            className={`p-1.5 transition-all cursor-pointer ${
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer backdrop-blur-md active:scale-95 ${
               isBotanical
-                ? 'rounded-full sinki-botanical-pill text-white hover:border-[#F2E0A8]/80'
-                : 'rounded-[6px] sinki-arch-bar border border-[#DFB76C]/30 text-amber-200 hover:text-white'
+                ? 'bg-[#081b10]/60 border border-[#B8F5D0]/28 hover:border-[#B8F5D0]/65 shadow-[0_4px_14px_rgba(0,0,0,0.45)]'
+                : 'sinki-arch-bar border border-[#DFB76C]/30 text-amber-200 hover:text-white'
             }`}
             title={isMuted ? 'Nyalakan Suara' : 'Matikan Suara'}
           >
             {isMuted ? (
-              <VolumeX size={13} className={isBotanical ? 'text-white/80' : 'text-slate-400'} />
+              <VolumeX size={16} className={isBotanical ? 'text-white/80' : 'text-slate-400'} />
             ) : (
-              <Volume2 size={13} className={isBotanical ? 'text-white' : 'text-[#DFB76C]'} />
+              <Volume2 size={16} className={isBotanical ? 'text-white' : 'text-[#DFB76C]'} />
             )}
           </button>
         </div>
       </header>
 
-      {/* Main Content: Avatar, Transkripsi, Kontrol Voice */}
-      <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-24 flex flex-col items-center justify-between max-w-md mx-auto w-full">
-        {/* A. MinSKI Avatar (Bergerak Hidup, Ekspresif, Elegan dengan Efek Aura Suara) */}
-        <div className="relative flex flex-col items-center justify-center pt-1 select-none shrink-0 w-full">
-          {/* Animated Voice Halo di Belakang MinSKI saat bersuara */}
-          {isSpeaking && (
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none w-56 sm:w-64 h-56 sm:h-64 rounded-full minski-voice-halo" />
-          )}
+      {/* Main Content */}
+      <div className="relative z-10 flex-1 overflow-y-auto no-scrollbar px-4 pt-1 pb-24 sm:pb-28 flex flex-col justify-between max-w-md mx-auto w-full">
+        {/* 1. Hero Split: Left MinSKI Mascot | Right Brand Title + Subhead + MinSKI Glass Card */}
+        <div className="w-full grid grid-cols-[43%_1fr] items-center gap-2 pt-1 shrink-0">
+          {/* Left: MinSKI Mascot */}
+          <div className="relative flex flex-col items-center justify-center select-none">
+            {isSpeaking && (
+              <div className="absolute top-[45%] left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none w-44 h-44 rounded-full minski-voice-halo" />
+            )}
 
-          {/* Partikel Aroma Emas & Giok saat aktif konsultasi */}
-          {(isSpeaking || isThinking) && (
-            <div className="absolute inset-0 pointer-events-none overflow-hidden">
-              <span className="absolute top-6 left-[22%] w-1.5 h-1.5 rounded-full bg-amber-300 minski-particle minski-particle-1" />
-              <span className="absolute top-12 right-[24%] w-2 h-2 rounded-full bg-emerald-300 minski-particle minski-particle-2" />
-              <span className="absolute top-20 left-[26%] w-1.5 h-1.5 rounded-full bg-amber-200 minski-particle minski-particle-3" />
-              <span className="absolute top-14 right-[28%] w-1.5 h-1.5 rounded-full bg-amber-400 minski-particle minski-particle-4" />
-            </div>
-          )}
+            {(isSpeaking || isThinking) && (
+              <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                <span className="absolute top-4 left-[18%] w-1.5 h-1.5 rounded-full bg-[#E7D294] minski-particle minski-particle-1" />
+                <span className="absolute top-10 right-[18%] w-2 h-2 rounded-full bg-[#B8F5D0] minski-particle minski-particle-2" />
+                <span className="absolute top-16 left-[22%] w-1.5 h-1.5 rounded-full bg-white/90 minski-particle minski-particle-3" />
+                <span className="absolute top-12 right-[24%] w-1.5 h-1.5 rounded-full bg-[#E7D294] minski-particle minski-particle-4" />
+              </div>
+            )}
 
-          {/* Karakter MinSKI Bergerak Alami & Responsif */}
-          <div
-            className={`relative flex flex-col items-center transition-all duration-300 ${
-              isSpeaking
-                ? 'minski-speaking-active'
-                : isThinking
-                ? 'minski-thinking-active'
-                : isListening
-                ? 'minski-listening-active'
-                : 'minski-float-anim'
-            }`}
-          >
-            <img
-              src="/assets/sinki_minski.png"
-              alt="MinSKI"
-              loading="eager"
-              className={`h-[210px] sm:h-[235px] w-auto object-contain transition-all duration-300 ${
-                isSpeaking
-                  ? 'brightness-105'
-                  : isThinking
-                  ? 'brightness-100'
-                  : 'brightness-95'
-              }`}
-            />
-          </div>
-
-          {/* Podium Elegan dengan Efek Interaktif */}
-          <div
-            className={`relative -mt-1 w-48 sm:w-52 py-1.5 px-3 rounded-[6px] minski-podium-box flex flex-col items-center justify-center text-center shadow-lg transition-all duration-300 ${
-              isSpeaking
-                ? 'border-[#DFB76C] shadow-[0_0_20px_rgba(223,183,108,0.35)]'
-                : isListening
-                ? 'border-emerald-400/60 shadow-[0_0_16px_rgba(16,185,129,0.25)]'
-                : 'border-[#DFB76C]/40'
-            }`}
-          >
-            <div className="absolute -top-[1px] inset-x-3 h-[1px] bg-gradient-to-r from-transparent via-[#DFB76C] to-transparent opacity-80" />
-            <div className="flex items-center gap-1.5">
-              <span className="font-heading text-[12px] sm:text-[13px] font-extrabold tracking-[0.16em] text-[#DFB76C] uppercase drop-shadow-sm">
-                MINSKI
-              </span>
-              {isSpeaking && (
-                <div className="flex items-end gap-[2px] h-3 ml-0.5">
-                  <span className="w-[2px] bg-amber-400 rounded-full minski-eq-bar-1" />
-                  <span className="w-[2px] bg-amber-300 rounded-full minski-eq-bar-2" />
-                  <span className="w-[2px] bg-amber-400 rounded-full minski-eq-bar-3" />
-                  <span className="w-[2px] bg-amber-200 rounded-full minski-eq-bar-4" />
-                  <span className="w-[2px] bg-amber-300 rounded-full minski-eq-bar-5" />
-                </div>
-              )}
-            </div>
-            <span className="font-body text-[9px] text-amber-200/80 tracking-wider uppercase font-medium">
-              {isSpeaking
-                ? 'Sedang Menjelaskan Aroma'
-                : isThinking
-                ? 'Meracik Rekomendasi'
-                : isListening
-                ? 'Mendengarkan Ceritamu'
-                : 'Konsultan Aroma Pribadi'}
-            </span>
-          </div>
-
-          {/* Bubble Dialog / Transkripsi Penjelasan MinSKI (Tampil Elegan & Jelas) */}
-          {minskiDialogue && (
             <div
-              className={`relative mt-2.5 w-full max-w-sm px-3.5 py-2.5 text-center animate-fadeIn ${
-                isBotanical
-                  ? 'rounded-[15px] sinki-botanical-card'
-                  : 'rounded-[10px] sinki-arch-bar border border-[#DFB76C]/35 backdrop-blur-md shadow-md'
+              className={`relative z-10 flex flex-col items-center transition-all duration-300 ${
+                isSpeaking
+                  ? 'minski-speaking-active'
+                  : isThinking
+                  ? 'minski-thinking-active'
+                  : isListening
+                  ? 'minski-listening-active'
+                  : 'minski-float-anim'
               }`}
             >
-              {!isBotanical && (
-                <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rotate-45 bg-[#141920] border-t border-l border-[#DFB76C]/40" />
-              )}
-              <p className={`font-body text-[11px] sm:text-xs leading-relaxed italic ${isBotanical ? 'text-white' : 'text-slate-200/95'}`}>
-                "{minskiDialogue}"
+              <img
+                src="/assets/sinki_minski.png"
+                alt="MinSKI Konsultan Aroma"
+                loading="eager"
+                referrerPolicy="no-referrer"
+                className={`h-[172px] sm:h-[196px] w-auto object-contain transition-all duration-300 drop-shadow-[0_14px_22px_rgba(0,0,0,0.72)] ${
+                  isSpeaking
+                    ? 'brightness-105'
+                    : isThinking
+                    ? 'brightness-100'
+                    : 'brightness-98'
+                }`}
+              />
+            </div>
+
+            {/* Grounding Moss Rock Contact Shadow */}
+            <div className="w-[74%] h-3.5 bg-black/70 rounded-full blur-[6px] -mt-2 pointer-events-none" />
+          </div>
+
+          {/* Right: Editorial Title + SINKI Hairline + Tagline + MINSKI Consultation Card */}
+          <div className="flex flex-col items-center text-center min-w-0">
+            <h1 className="font-heading text-[20px] sm:text-[23px] font-bold tracking-[0.04em] uppercase leading-tight sinki-racik-gold-text whitespace-nowrap">
+              RACIK AROMA
+            </h1>
+
+            {/* SINKI Flanked Hairline */}
+            <div className="flex items-center justify-center gap-2.5 w-full mt-1.5 px-1">
+              <span className="h-[1px] flex-1 bg-gradient-to-r from-transparent to-[#E7D294]/65" />
+              <span className="font-body text-[11px] sm:text-xs font-semibold tracking-[0.34em] text-white/95 pl-[0.34em] shrink-0">
+                SINKI
+              </span>
+              <span className="h-[1px] flex-1 bg-gradient-to-l from-transparent to-[#E7D294]/65" />
+            </div>
+
+            {/* Soft Translucent Tagline */}
+            <div className="mt-2.5 w-full py-1.5 px-2.5 rounded-[12px] bg-[#06140c]/42 border border-white/10 backdrop-blur-[3px]">
+              <p className="font-body text-[11.5px] sm:text-xs italic leading-[1.38] text-white/92">
+                Kreasi aroma,
+                <br />
+                sesuai dengan karaktermu
               </p>
             </div>
-          )}
 
-          {/* Notifikasi Barge-In */}
-          {interruptedNotice && (
-            <div className="mt-2 py-0.5 px-2.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-[10px] font-semibold text-amber-200 flex items-center gap-1.5 animate-pulse minski-bargein-flash">
-              <Zap size={11} className="text-amber-300" />
-              <span>MinSKI dipotong · Mendengarkan ucapan Kakak...</span>
-            </div>
-          )}
-
-          {/* Indikator Status Suara Mengambang (Floating Live Audio Status) */}
-          <div className="mt-2.5 flex flex-col items-center gap-1.5 min-h-[30px]">
-            {isSpeaking ? (
-              <div className="inline-flex items-center gap-2 py-1 px-3.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-semibold shadow-sm">
-                <div className="flex items-end gap-[2px] h-3">
-                  <span className="w-[2px] bg-emerald-400 rounded-full minski-eq-bar-1" />
-                  <span className="w-[2px] bg-emerald-300 rounded-full minski-eq-bar-2" />
-                  <span className="w-[2px] bg-emerald-400 rounded-full minski-eq-bar-3" />
-                  <span className="w-[2px] bg-emerald-200 rounded-full minski-eq-bar-4" />
-                </div>
-                <span>MinSKI sedang berbicara</span>
-                <button
-                  type="button"
-                  onClick={() => handleBargeIn(true)}
-                  className="ml-1 text-[10px] text-amber-300 hover:text-white underline font-bold cursor-pointer"
+            {/* MINSKI Glass Consultation Card */}
+            <div
+              className="mt-2.5 w-full rounded-[15px] bg-[#07190e]/64 border border-[#B8F5D0]/28 backdrop-blur-md px-3 py-2.5 flex items-center justify-between gap-2 text-left shadow-[0_10px_24px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.16)]"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                {/* Thin Minimalist Jewel Flacon (Botol Permata Tipis) */}
+                <svg
+                  viewBox="0 0 32 32"
+                  fill="none"
+                  aria-hidden="true"
+                  className="w-7 h-7 shrink-0 drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
                 >
-                  Potong
-                </button>
+                  {/* Faceted Jewel Stopper */}
+                  <polygon
+                    points="13.2,4.5 18.8,4.5 20.2,6.8 18.4,8.6 13.6,8.6 11.8,6.8"
+                    stroke="#E7D294"
+                    strokeWidth="1.2"
+                    strokeLinejoin="round"
+                  />
+                  {/* Collar */}
+                  <path
+                    d="M14 8.6V10.6M18 8.6V10.6"
+                    stroke="#E7D294"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                  />
+                  {/* Faceted Crystal Jewel Body */}
+                  <polygon
+                    points="13,10.6 19,10.6 23.6,15.4 22.2,24.8 16,27.2 9.8,24.8 8.4,15.4"
+                    stroke="#E7D294"
+                    strokeWidth="1.2"
+                    strokeLinejoin="round"
+                  />
+                  {/* Inner Facet Lines */}
+                  <path
+                    d="M13 10.6L11.8 15.8L16 27.2L20.2 15.8L19 10.6M8.6 15.5H23.4"
+                    stroke="#E7D294"
+                    strokeWidth="0.9"
+                    strokeOpacity="0.65"
+                    strokeLinejoin="round"
+                  />
+                  {/* Subtle Corner Star Sparkle */}
+                  <path
+                    d="M25.5 7.2L26 8.5L27.3 9L26 9.5L25.5 10.8L25 9.5L23.7 9L25 8.5L25.5 7.2Z"
+                    fill="#E7D294"
+                  />
+                </svg>
+
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-heading text-[12.5px] sm:text-[13px] font-bold tracking-[0.06em] uppercase text-white leading-tight">
+                      MINSKI
+                    </span>
+                    {isSpeaking && (
+                      <span className="flex items-end gap-[2px] h-2.5">
+                        <span className="w-[2px] bg-[#B8F5D0] rounded-full minski-eq-bar-1" />
+                        <span className="w-[2px] bg-[#E7D294] rounded-full minski-eq-bar-2" />
+                        <span className="w-[2px] bg-[#B8F5D0] rounded-full minski-eq-bar-3" />
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-body text-[10.5px] sm:text-[11px] text-white/85 leading-tight mt-0.5 truncate">
+                    {isSpeaking
+                      ? 'Sedang menjelaskan aroma'
+                      : isThinking
+                      ? 'Meracik rekomendasi...'
+                      : isListening
+                      ? 'Mendengarkan ceritamu...'
+                      : 'Konsultasi Aroma Pribadi'}
+                  </p>
+                </div>
               </div>
-            ) : isListening ? (
-              <div className="inline-flex items-center gap-1.5 py-1 px-3.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-semibold animate-pulse shadow-sm">
-                <Mic size={13} className="text-emerald-400" />
-                <span>{liveUserTranscript ? `"${liveUserTranscript}"` : 'Mendengarkan ucapanmu...'}</span>
-              </div>
-            ) : isThinking ? (
-              <div className="inline-flex items-center gap-1.5 py-1 px-3 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-medium">
-                <Sparkles size={12} className="animate-spin text-amber-300" />
-                <span>Meracik aroma karaktermu...</span>
-              </div>
-            ) : isVoiceMode ? (
-              <div className="inline-flex items-center gap-1.5 py-0.5 px-3 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-[10px] text-emerald-300">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                <span>Sesi Suara Aktif · {formatSessionTime(sessionSeconds)}</span>
-              </div>
-            ) : null}
+
+              <ChevronRight size={14} className="text-white/75 shrink-0" />
+            </div>
           </div>
         </div>
 
-        {/* B. Area Rekomendasi (Muncul Elegan Saat Siap) & Kontrol Bawah */}
-        <div className="w-full shrink-0 space-y-3 pt-2">
-          {/* Kartu Rekomendasi Parfum SINKI (Selaras Gaya & Gambar Kategori Collection) */}
-          {matchResult && (
+        {/* 2. Frosted Greeting / Dialogue Card with Top Golden Quote Emblem */}
+        <div className="relative w-full mt-3.5 shrink-0">
+          {minskiDialogue && (
             <div
-              className={`group relative overflow-hidden flex items-center justify-between gap-3 animate-fadeIn ${
+              style={isBotanical ? FLOATING_CARD_STYLE : undefined}
+              className={`relative w-full px-4 pt-4 pb-3.5 text-center animate-fadeIn ${
                 isBotanical
-                  ? 'p-3 sm:p-3.5 rounded-[15px] sinki-botanical-card'
-                  : 'p-2.5 sm:p-3 rounded-[10px] sinki-arch-bar border border-[#DFB76C]/60 shadow-[0_8px_24px_rgba(0,0,0,0.7)]'
+                  ? 'rounded-[16px] border border-[#B8F5D0]/28 backdrop-blur-md'
+                  : 'rounded-[14px] sinki-arch-bar border border-[#DFB76C]/35 backdrop-blur-md shadow-md'
+              }`}
+            >
+              {/* Luminous Gold/Mint Top & Bottom Edge Highlights */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-[1px] inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-[#E7D294]/75 to-transparent"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-[1px] inset-x-12 h-[1.5px] bg-gradient-to-r from-transparent via-[#E7D294]/85 to-transparent"
+              />
+
+              {/* Centered Golden Quotation Mark Badge */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-3.5 left-1/2 -translate-x-1/2 px-2 font-heading text-[26px] leading-none font-bold sinki-racik-gold-text select-none"
+              >
+                “
+              </span>
+
+              <div className="max-h-[96px] overflow-y-auto no-scrollbar">
+                <p
+                  className={`font-body text-[12.5px] sm:text-[13.5px] leading-[1.5] italic ${
+                    isBotanical
+                      ? 'text-white/95 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]'
+                      : 'text-slate-200/95'
+                  }`}
+                >
+                  “{minskiDialogue}”
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Live Voice Status / Barge-In Indicator (Visible Only When Active) */}
+          {(interruptedNotice || isSpeaking || isListening || isThinking || isVoiceMode) && (
+            <div className="mt-2 flex flex-col items-center gap-1.5">
+              {interruptedNotice && (
+                <div className="py-1 px-3 rounded-full bg-black/55 border border-[#B8F5D0]/40 text-[11px] font-semibold text-[#E8FFF2] flex items-center gap-1.5 minski-bargein-flash">
+                  <Zap size={11} className="text-[#B8F5D0]" />
+                  <span>Mendengarkan ucapan Kakak...</span>
+                </div>
+              )}
+
+              {isSpeaking ? (
+                <div className="inline-flex items-center gap-2 py-1 px-3.5 rounded-full bg-emerald-500/20 border border-[#B8F5D0]/45 text-[#E8FFF2] text-xs font-medium shadow-sm backdrop-blur-md">
+                  <div className="flex items-end gap-[2px] h-3">
+                    <span className="w-[2px] bg-[#B8F5D0] rounded-full minski-eq-bar-1" />
+                    <span className="w-[2px] bg-emerald-300 rounded-full minski-eq-bar-2" />
+                    <span className="w-[2px] bg-[#B8F5D0] rounded-full minski-eq-bar-3" />
+                    <span className="w-[2px] bg-white rounded-full minski-eq-bar-4" />
+                  </div>
+                  <span>MinSKI berbicara</span>
+                  <button
+                    type="button"
+                    onClick={() => handleBargeIn(true)}
+                    className="ml-1 text-[11px] text-[#B8F5D0] hover:text-white underline font-semibold cursor-pointer"
+                  >
+                    Potong
+                  </button>
+                </div>
+              ) : isListening ? (
+                <div className="inline-flex items-center gap-1.5 py-1 px-3.5 rounded-full bg-emerald-500/20 border border-[#B8F5D0]/45 text-[#E8FFF2] text-xs font-medium shadow-sm max-w-full backdrop-blur-md">
+                  <Mic size={13} className="text-[#B8F5D0] shrink-0" />
+                  <span className="truncate">
+                    {liveUserTranscript ? `"${liveUserTranscript}"` : 'Mendengarkan ucapanmu...'}
+                  </span>
+                </div>
+              ) : isThinking ? (
+                <div className="inline-flex items-center gap-1.5 py-1 px-3.5 rounded-full bg-black/50 border border-[#B8F5D0]/35 text-[#E8FFF2] text-xs font-medium backdrop-blur-md">
+                  <Sparkles size={12} className="animate-spin text-[#B8F5D0]" />
+                  <span>Meracik aroma karaktermu...</span>
+                </div>
+              ) : isVoiceMode ? (
+                <div className="inline-flex items-center gap-1.5 py-1 px-3 rounded-full bg-black/45 border border-[#B8F5D0]/30 text-[11px] text-[#B8F5D0] tabular-nums backdrop-blur-md">
+                  <span>Sesi suara aktif · {formatSessionTime(sessionSeconds)}</span>
+                </div>
+              ) : null}
+            </div>
+          )}
+
+          {/* Ready Recommendation Card (Shown Only When Ready) */}
+          {matchResult && (
+            <button
+              type="button"
+              onClick={() => {
+                handleBargeIn();
+                setScreenMode('result');
+              }}
+              style={isBotanical ? FLOATING_CARD_STYLE : undefined}
+              className={`mt-2.5 group relative w-full text-left overflow-hidden flex items-center justify-between gap-3 animate-fadeIn cursor-pointer transition-all active:scale-[0.98] ${
+                isBotanical
+                  ? 'p-2.5 rounded-[14px] border border-[#B8F5D0]/42 hover:border-[#B8F5D0]/75 backdrop-blur-md'
+                  : 'p-2.5 rounded-[12px] sinki-arch-bar border border-[#DFB76C]/60 shadow-[0_8px_24px_rgba(0,0,0,0.7)]'
               }`}
             >
               {isBotanical && matchedCatImage && (
                 <>
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 opacity-40"
+                    className="pointer-events-none absolute inset-0 opacity-45"
                     style={{ background: matchedCatVisual.glow }}
                   />
                   <img
@@ -1937,7 +1922,7 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
                     aria-hidden="true"
                     decoding="async"
                     referrerPolicy="no-referrer"
-                    className={`pointer-events-none absolute right-0 inset-y-0 w-[56%] sm:w-[50%] h-full object-cover ${matchedCatVisual.varPos} sinki-botanical-art-variant ${
+                    className={`pointer-events-none absolute right-0 inset-y-0 w-[52%] h-full object-cover ${matchedCatVisual.varPos} sinki-botanical-art-variant ${
                       matchedCatVisual.isDarkSubject ? 'sinki-botanical-art-pro' : ''
                     }`}
                   />
@@ -1946,9 +1931,9 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
 
               <div className="relative z-10 flex items-center gap-2.5 min-w-0">
                 <div
-                  className={`w-11 h-11 rounded-[8px] flex items-center justify-center p-1 shrink-0 ${
+                  className={`w-10 h-10 rounded-[9px] flex items-center justify-center p-1 shrink-0 ${
                     isBotanical
-                      ? 'bg-black/45 border border-[#E5D29A]/45'
+                      ? 'bg-black/45 border border-[#B8F5D0]/35'
                       : 'bg-black/60 border border-[#DFB76C]/40'
                   }`}
                 >
@@ -1961,225 +1946,215 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
                 </div>
                 <div className="min-w-0">
                   <span
-                    className={`text-[9.5px] font-bold uppercase tracking-wider block ${
-                      isBotanical ? 'sinki-botanical-variant-count' : 'text-[#DFB76C]'
+                    className={`text-[10.5px] font-semibold block ${
+                      isBotanical ? 'text-[#B8F5D0]' : 'text-[#DFB76C]'
                     }`}
                   >
-                    ✨ Racikan Rekomendasi
+                    Rekomendasi Racikan Siap
                   </span>
                   <h4 className="font-heading text-xs sm:text-[13px] font-bold text-white truncate">
                     {matchResult.perfumeName}
                   </h4>
-                  <p className={`text-[10px] truncate ${isBotanical ? 'text-white' : 'text-slate-300'}`}>
+                  <p className="text-[11px] text-white/80 truncate">
                     {matchResult.categoryLabel}
                   </p>
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  handleBargeIn();
-                  setScreenMode('result');
-                }}
-                className="relative z-10 py-1.5 px-3.5 rounded-[8px] champagne-gold-btn text-slate-950 text-[11px] font-bold shrink-0 shadow-md active:scale-95 transition-all flex items-center gap-1 cursor-pointer hover:brightness-105"
+              <span
+                className={`relative z-10 py-1.5 px-3 rounded-full text-[11px] font-semibold shrink-0 flex items-center gap-1 whitespace-nowrap ${
+                  isBotanical
+                    ? 'sinki-racik-cta-btn'
+                    : 'champagne-gold-btn text-slate-950'
+                }`}
               >
                 <span>Lihat Botol</span>
                 <ChevronRight size={13} />
+              </span>
+            </button>
+          )}
+
+          {/* Concise Mic Denied Banner */}
+          {micDenied && (
+            <div className="mt-2.5 p-2.5 rounded-[12px] bg-rose-950/65 border border-rose-400/45 text-[11px] text-rose-100 flex items-start justify-between gap-2 backdrop-blur-md">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-1.5 font-semibold text-rose-200">
+                  <AlertCircle size={13} className="shrink-0" />
+                  <span>Izin mikrofon terblokir di browser</span>
+                </div>
+                <p className="text-[10.5px] text-white/85 leading-relaxed">
+                  Aktifkan izin mikrofon di setelan browser, atau langsung ketik aroma impianmu di kolom bawah.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMicDenied(false)}
+                className="p-1 text-white/70 hover:text-white shrink-0 cursor-pointer"
+                title="Tutup info"
+              >
+                <X size={14} />
               </button>
             </div>
           )}
+        </div>
 
-          {/* OPSI 2: Kartu Sambutan & Permintaan Izin Mikrofon MinSKI */}
-          {!isVoiceMode && showPermissionPrompt && (
-            <div
-              className={`w-full p-3 sm:p-3.5 relative overflow-hidden animate-fadeIn ${
-                isBotanical
-                  ? 'rounded-[15px] sinki-botanical-card'
-                  : 'rounded-[12px] sinki-arch-card border border-[#DFB76C]/50 shadow-[0_8px_30px_rgba(0,0,0,0.6)] backdrop-blur-md'
-              }`}
-            >
-              {!isBotanical && (
-                <div className="absolute -top-[1px] inset-x-4 h-[1px] bg-gradient-to-r from-transparent via-[#DFB76C] to-transparent opacity-80" />
-              )}
-              <div className="flex items-start justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2">
-                  <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
-                      isBotanical
-                        ? 'bg-[#1E5631]/75 border border-[#E5D29A]/55'
-                        : 'bg-[#DFB76C]/20 border border-[#DFB76C]/60'
-                    }`}
-                  >
-                    <Mic size={14} className={isBotanical ? 'text-white animate-pulse' : 'text-[#DFB76C] animate-pulse'} />
-                  </div>
-                  <div>
-                    <h4 className={`font-heading text-xs font-bold ${isBotanical ? 'text-white' : 'text-amber-200'}`}>
-                      Konsultasi Suara Bersama MinSKI
-                    </h4>
-                    <p className={`text-[10px] ${isBotanical ? 'sinki-botanical-variant-count' : 'text-slate-300'}`}>
-                      Definisikan wangi impianmu lewat obrolan suara dua arah
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowPermissionPrompt(false)}
-                  className="p-1 text-slate-400 hover:text-white transition-colors cursor-pointer"
-                  title="Tutup Kartu"
-                >
-                  <X size={14} />
-                </button>
-              </div>
-
-              {micDenied ? (
-                <div className="p-2 rounded-[8px] bg-amber-500/15 border border-amber-400/40 text-[11px] text-amber-200 space-y-1 my-2">
-                  <div className="flex items-center gap-1.5 font-bold">
-                    <AlertCircle size={13} className="text-amber-400 shrink-0" />
-                    <span>Izin Mikrofon Sedang Terblokir di Browser</span>
-                  </div>
-                  <p className="text-[10px] text-slate-300 leading-normal">
-                    Klik ikon gembok / setelan situs di address bar browser Anda, ubah Mikrofon menjadi <strong>Izinkan (Allow)</strong>, lalu muat ulang halaman.
-                  </p>
-                </div>
-              ) : (
-                <p className={`font-body text-[11px] leading-relaxed mb-3 ${isBotanical ? 'text-white' : 'text-slate-300'}`}>
-                  MinSKI siap menemani Kakak mencari racikan aroma yang paling pas secara interaktif. Aktifkan mikrofon untuk langsung berbicara.
-                </p>
-              )}
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowPermissionPrompt(false);
-                    toggleVoiceMode();
-                  }}
-                  className="flex-1 py-2 px-3 rounded-[8px] champagne-gold-btn text-slate-950 text-xs font-bold shadow-md hover:brightness-105 active:scale-98 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Mic size={14} />
-                  <span>Aktifkan Izin Mikrofon 🎙️</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowPermissionPrompt(false)}
-                  className={`py-2 px-3 text-[11px] font-medium transition-all cursor-pointer ${
-                    isBotanical
-                      ? 'rounded-full sinki-botanical-pill text-white hover:border-[#F2E0A8]/80'
-                      : 'rounded-[8px] sinki-arch-bar border border-[#DFB76C]/30 text-slate-300 hover:text-white'
-                  }`}
-                >
-                  Ketik Teks
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Tombol Utama Suara (Ganti Kotak Kapsul) */}
-          <div className="w-full">
-            <button
-              type="button"
-              onClick={toggleVoiceMode}
-              className={`w-full py-3 px-5 rounded-[12px] flex items-center justify-center gap-2 text-xs sm:text-[13px] font-bold tracking-wide transition-all duration-300 cursor-pointer shadow-lg active:scale-98 ${
-                isVoiceMode
-                  ? 'bg-rose-600 hover:bg-rose-500 text-white border border-rose-400/80 shadow-[0_0_22px_rgba(225,29,72,0.45)]'
-                  : 'champagne-gold-btn text-slate-950 shadow-[0_4px_18px_rgba(197,160,89,0.35)] hover:brightness-105'
-              }`}
-            >
+        {/* 3. Compact Luminous Voice CTA + "atau" Divider + Text Input Capsule */}
+        <div className="w-full max-w-[308px] mx-auto shrink-0 pt-2 space-y-2">
+          {/* Primary Voice CTA Pill (Slim & Compact) */}
+          <button
+            type="button"
+            onClick={toggleVoiceMode}
+            className={`w-full min-h-[40px] pl-3.5 pr-1.5 py-1 rounded-full flex items-center justify-between gap-2.5 text-xs font-semibold transition-all duration-200 cursor-pointer active:scale-[0.98] ${
+              isVoiceMode
+                ? 'bg-rose-600/90 hover:bg-rose-500 text-white border border-rose-300/60 shadow-[0_0_20px_rgba(225,29,72,0.45)]'
+                : isBotanical
+                ? 'sinki-racik-cta-btn hover:brightness-[1.03]'
+                : 'champagne-gold-btn text-slate-950 shadow-[0_6px_18px_rgba(0,0,0,0.45)] hover:brightness-105'
+            }`}
+          >
+            <span className="w-4 shrink-0 flex items-center justify-center">
               {isVoiceMode ? (
-                <>
-                  <MicOff size={16} className="text-white" />
-                  <span>Akhiri Konsultasi Suara</span>
-                </>
+                <MicOff size={15} className="text-white" />
               ) : (
-                <>
-                  <Mic size={16} className="text-slate-950" />
-                  <span>Bicara Langsung dengan MinSKI</span>
-                </>
+                <Wand2 size={15} />
               )}
-            </button>
+            </span>
+
+            <span className="flex-1 text-center truncate tabular-nums">
+              {isVoiceMode
+                ? `Akhiri Konsultasi · ${formatSessionTime(sessionSeconds)}`
+                : 'Bicara Langsung dengan MinSKI'}
+            </span>
+
+            <span
+              className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-transform ${
+                isVoiceMode
+                  ? 'bg-black/25 text-white'
+                  : isBotanical
+                  ? 'sinki-racik-cta-badge'
+                  : 'bg-slate-950/15 text-slate-950'
+              }`}
+            >
+              <ArrowRight size={13} />
+            </span>
+          </button>
+
+          {/* "atau" Hairline Divider */}
+          <div className="flex items-center justify-center gap-2.5 px-8">
+            <span className="h-[1px] flex-1 bg-gradient-to-r from-transparent to-[#E7D294]/50" />
+            <span className="font-body text-[10.5px] font-medium text-white/85 shrink-0">
+              atau
+            </span>
+            <span className="h-[1px] flex-1 bg-gradient-to-l from-transparent to-[#E7D294]/50" />
           </div>
 
-          {/* Bar Teks Input (Selaras Gaya Kapsul Kaca Collection) */}
+          {/* Bottom Frosted Text Input Pill (Slim & Compact) */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               handleSendTextMessage(typedMessage);
             }}
-            className={`w-full flex items-center gap-2 p-1.5 transition-colors ${
+            className={`w-full h-[38px] rounded-full flex items-center gap-1.5 pl-1.5 pr-1 backdrop-blur-md transition-colors ${
               isBotanical
-                ? `rounded-full sinki-botanical-pill ${micDenied ? 'border-amber-400/80' : ''}`
-                : `rounded-[10px] sinki-arch-input border backdrop-blur-md ${
-                    micDenied ? 'border-amber-400/80 shadow-[0_0_12px_rgba(223,183,108,0.25)]' : 'border-[#DFB76C]/30'
+                ? `bg-[#07190e]/64 border ${
+                    micDenied
+                      ? 'border-rose-400/75'
+                      : 'border-[#B8F5D0]/28 focus-within:border-[#B8F5D0]/65'
+                  } shadow-[0_6px_18px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)]`
+                : `sinki-arch-input border ${
+                    micDenied
+                      ? 'border-rose-400/75'
+                      : 'border-[#DFB76C]/30 focus-within:border-[#DFB76C]/65'
                   }`
             }`}
           >
+            <span
+              aria-hidden="true"
+              className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+            >
+              <Keyboard
+                size={14}
+                className={isBotanical ? 'sinki-racik-mint-icon' : 'text-[#DFB76C]'}
+              />
+            </span>
+
             <input
               type="text"
               value={typedMessage}
               onChange={(e) => setTypedMessage(e.target.value)}
-              placeholder="Ketik wangi impianmu ke MinSKI..."
-              className="flex-1 bg-transparent px-3 py-1.5 text-xs text-white placeholder:text-slate-400 focus:outline-none"
+              placeholder="Atau ketik wangi impianmu di sini..."
+              className="flex-1 min-w-0 bg-transparent py-1 text-[11.5px] sm:text-xs text-white placeholder:text-white/65 focus:outline-none"
             />
+
             <button
               type="submit"
               disabled={!typedMessage.trim() || isThinking}
-              className={`p-2 transition-all cursor-pointer shrink-0 disabled:opacity-40 ${
+              className={`w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer shrink-0 disabled:opacity-45 ${
                 isBotanical
-                  ? 'rounded-full champagne-gold-btn text-slate-950'
-                  : 'rounded-[8px] bg-[#DFB76C] text-slate-950 hover:bg-[#F0DFB6]'
+                  ? 'bg-white/16 hover:bg-[#B8F5D0] border border-white/18 text-white hover:text-[#081C11]'
+                  : 'bg-[#DFB76C] text-slate-950 hover:bg-[#F0DFB6]'
               }`}
               title="Kirim ke MinSKI"
             >
-              <Send size={14} />
+              <Send size={12} />
             </button>
           </form>
-
-          {/* Opsi Kuis Manual 3 Langkah */}
-          <div className="text-center pt-0.5">
-            <button
-              type="button"
-              onClick={() => {
-                cleanupAudio();
-                setScreenMode('manual');
-                setManualStep(1);
-              }}
-              className={`font-body text-[11px] transition-colors cursor-pointer ${
-                isBotanical ? 'sinki-botanical-variant-count hover:underline' : 'text-slate-400 hover:text-[#DFB76C]'
-              }`}
-            >
-              Atau racik manual lewat kuis 3 langkah →
-            </button>
-          </div>
         </div>
       </div>
 
-      {/* Modal Riwayat Konsultasi */}
+      {/* Modal Riwayat Konsultasi (Selaras 2.5D Botanical Crystal) */}
       {isHistoryOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-          <div className="relative w-full max-w-md h-[80vh] max-h-[560px] rounded-[14px] sinki-arch-modal border border-[#DFB76C]/40 flex flex-col overflow-hidden shadow-2xl">
-            <div className="p-3.5 border-b border-white/10 flex items-center justify-between shrink-0 bg-[#0d1015]">
-              <div className="flex items-center gap-2">
-                <History size={16} className="text-[#DFB76C]" />
-                <h3 className="font-heading text-sm font-bold text-white">
-                  Riwayat Konsultasi MinSKI
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs sinki-backdrop-in"
+          onClick={() => setIsHistoryOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-md h-[78vh] max-h-[560px] rounded-[14px] sinki-arch-modal sinki-modal-has-backdrop border border-[#B8F5D0]/32 flex flex-col overflow-hidden sinki-sheet-elevation font-body"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Unified Category Art Backdrop */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none !absolute inset-0 !z-0 overflow-hidden rounded-[inherit]"
+            >
+              <img
+                src={resultBackdropImg}
+                alt=""
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className={`w-full h-full object-cover ${resultAura.objectPos} sinki-modal-depth-art opacity-65 select-none`}
+              />
+              <div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(3, 11, 7, 0.78) 0%, rgba(3, 11, 7, 0.58) 50%, rgba(3, 11, 7, 0.84) 100%)',
+                }}
+              />
+            </div>
+
+            <div className="relative z-10 px-4 py-3.5 border-b border-white/15 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <History size={16} className="text-[#B8F5D0] shrink-0" />
+                <h3 className="font-heading text-sm font-bold text-white truncate">
+                  Riwayat Konsultasi
                 </h3>
-                <span className="text-[10px] py-0.5 px-2 rounded-full bg-[#DFB76C]/20 text-amber-200 font-semibold">
-                  {chatHistory.length} pesan
+                <span className="text-[11px] text-[#B8F5D0] font-medium tabular-nums shrink-0">
+                  · {chatHistory.length} pesan
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setIsHistoryOpen(false)}
-                className="p-1.5 rounded-[6px] text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-[8px] bg-black/50 border border-white/22 hover:border-[#B8F5D0]/70 flex items-center justify-center text-white/90 hover:text-white transition-colors cursor-pointer"
               >
-                <X size={16} />
+                <X size={15} />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto no-scrollbar p-3.5 space-y-3">
+            <div className="relative z-10 flex-1 overflow-y-auto no-scrollbar p-4 space-y-3">
               {chatHistory.length === 0 ? (
-                <div className="py-12 text-center text-slate-400 text-xs">
+                <div className="py-12 text-center text-white/75 text-xs">
                   Belum ada percakapan. Mulai bicara atau ketik pesan sekarang!
                 </div>
               ) : (
@@ -2188,19 +2163,20 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
                     key={idx}
                     className={`flex flex-col ${item.sender === 'user' ? 'items-end' : 'items-start'}`}
                   >
-                    <div className="flex items-center gap-1.5 mb-1 px-1">
-                      <span className="text-[10px] font-bold text-[#DFB76C]">
+                    <div className="flex items-center gap-1.5 mb-1 px-1 text-[11px]">
+                      <span className="font-semibold text-[#B8F5D0]">
                         {item.sender === 'user' ? 'Kakak' : 'MinSKI'}
                       </span>
                       {item.time && (
-                        <span className="text-[9px] text-slate-500 font-mono">{item.time}</span>
+                        <span className="text-white/55 tabular-nums">· {item.time}</span>
                       )}
                     </div>
                     <div
-                      className={`max-w-[85%] p-2.5 rounded-[10px] text-xs leading-relaxed ${
+                      style={FLOATING_CARD_STYLE}
+                      className={`max-w-[85%] p-3 rounded-[12px] text-xs leading-[1.5] text-white ${
                         item.sender === 'user'
-                          ? 'bg-[#DFB76C]/20 border border-[#DFB76C]/40 text-slate-100 rounded-br-none'
-                          : 'sinki-arch-card border border-white/10 text-slate-200 rounded-bl-none italic'
+                          ? 'border border-[#B8F5D0]/45 rounded-br-[4px]'
+                          : 'border border-white/18 rounded-bl-[4px] italic'
                       }`}
                     >
                       {item.text}
@@ -2210,11 +2186,11 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
               )}
             </div>
 
-            <div className="p-2.5 border-t border-white/10 bg-[#0d1015] flex justify-end shrink-0">
+            <div className="relative z-10 p-3.5 border-t border-white/15 flex justify-end shrink-0">
               <button
                 type="button"
                 onClick={() => setIsHistoryOpen(false)}
-                className="py-1.5 px-4 rounded-[6px] champagne-gold-btn text-slate-950 text-xs font-bold shadow-md cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-[10px] bg-gradient-to-r from-[#FFFFFF] via-[#E8FFF2] to-[#B8F5D0] text-[#051a0f] text-xs font-semibold shadow-md hover:brightness-105 transition-all cursor-pointer"
               >
                 Tutup Riwayat
               </button>

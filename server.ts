@@ -540,6 +540,32 @@ const DEFAULT_HERO_VIDEO = 'https://tsxclttisxnmvdkwziqx.supabase.co/storage/v1/
 const DEFAULT_HERO_POSTER = 'https://tsxclttisxnmvdkwziqx.supabase.co/storage/v1/object/public/sinki-media/sinki_hero_poster_1793800752817.jpg';
 const DEFAULT_MASTER_FLACON = '/assets/sinki-master-flacon-transparent.png';
 
+const PROTECTED_STORAGE_FILES = new Set<string>([
+  'sinki_logo.png',
+  'sinki_chibi.png',
+  'sinki_qris.jpg',
+  'sinki_master_flacon.png',
+  'hero_video_seamless_1793800752817.mp4',
+  'sinki_hero_poster_1793800752817.jpg',
+]);
+
+function extractSupabaseStoragePath(rawUrlOrPath: string): string | null {
+  const trimmed = String(rawUrlOrPath || '').trim();
+  if (!trimmed || trimmed.startsWith('blob:') || trimmed.startsWith('data:')) {
+    return null;
+  }
+  const bucketMarker = `/storage/v1/object/public/${SUPABASE_BUCKET}/`;
+  if (/^https?:\/\//i.test(trimmed)) {
+    const markerIdx = trimmed.indexOf(bucketMarker);
+    if (markerIdx === -1) return null; // External URL outside our Supabase bucket
+    return trimmed
+      .slice(markerIdx + bucketMarker.length)
+      .split('?')[0]
+      .replace(/^\/+/, '');
+  }
+  return trimmed.split('?')[0].replace(/^\/+/, '') || null;
+}
+
 async function persistAssets(assets: AssetsData): Promise<void> {
   try {
     fs.writeFileSync(ASSETS_FILE, JSON.stringify(assets, null, 2), 'utf-8');
@@ -626,6 +652,58 @@ const getAssets = (): AssetsData => {
 // MinSKI Official Gemini TTS (Voice: Kore - High-Fidelity Audio from Google Gemini)
 const minskiTtsCache = new Map<string, Buffer>();
 
+// Soft peak limiter & silence trimmer for unary WAV (24kHz mono 16-bit PCM)
+function cleanWavAudioBuffer(wavBuf: Buffer): Buffer {
+  if (!wavBuf || wavBuf.length <= 44 || wavBuf.subarray(0, 4).toString('ascii') !== 'RIFF') {
+    return wavBuf;
+  }
+  const dataOffset = 44;
+  const totalSamples = Math.floor((wavBuf.length - dataOffset) / 2);
+  if (totalSamples < 480) return wavBuf;
+
+  let peak = 0;
+  let firstActive = 0;
+  let lastActive = totalSamples - 1;
+  const SILENCE_THRESH = 180; // ~0.0055 amplitude
+
+  for (let i = 0; i < totalSamples; i++) {
+    const val = Math.abs(wavBuf.readInt16LE(dataOffset + i * 2));
+    if (val > peak) peak = val;
+  }
+  while (firstActive < totalSamples - 1 && Math.abs(wavBuf.readInt16LE(dataOffset + firstActive * 2)) < SILENCE_THRESH) {
+    firstActive++;
+  }
+  while (lastActive > firstActive && Math.abs(wavBuf.readInt16LE(dataOffset + lastActive * 2)) < SILENCE_THRESH) {
+    lastActive--;
+  }
+
+  // Keep slight 60ms breathing room (~1440 samples at 24kHz)
+  const padSamples = 1440;
+  const trimStart = Math.max(0, firstActive - padSamples);
+  const trimEnd = Math.min(totalSamples - 1, lastActive + padSamples);
+  const outSamples = Math.max(1, trimEnd - trimStart + 1);
+
+  const TARGET_PEAK = 28800; // ~0.88 full-scale to prevent harsh clipping
+  const scale = peak > TARGET_PEAK ? TARGET_PEAK / peak : 1;
+
+  if (scale === 1 && trimStart === 0 && outSamples === totalSamples) {
+    return wavBuf;
+  }
+
+  const outDataBytes = outSamples * 2;
+  const outBuf = Buffer.allocUnsafe(44 + outDataBytes);
+  wavBuf.copy(outBuf, 0, 0, 44);
+  outBuf.writeUInt32LE(36 + outDataBytes, 4);
+  outBuf.writeUInt32LE(outDataBytes, 40);
+
+  for (let i = 0; i < outSamples; i++) {
+    const raw = wavBuf.readInt16LE(dataOffset + (trimStart + i) * 2);
+    const scaled = Math.max(-32767, Math.min(32767, Math.round(raw * scale)));
+    outBuf.writeInt16LE(scaled, dataOffset + i * 2);
+  }
+  return outBuf;
+}
+
 async function synthesizeWithGeminiTTS(text: string): Promise<Buffer | null> {
   const ai = getGeminiClient();
   if (!ai) return null;
@@ -640,7 +718,7 @@ async function synthesizeWithGeminiTTS(text: string): Promise<Buffer | null> {
             {
               text: text.slice(0, 450),
               speechMetadata: {
-                style: 'Cheerful, warm, polite, and elegant fragrance consultant assistant',
+                style: 'Bright, cheerful, warm female voice at a natural brisk conversational pace',
               },
             },
           ],
@@ -665,7 +743,7 @@ async function synthesizeWithGeminiTTS(text: string): Promise<Buffer | null> {
     const response = await Promise.race([runSynthesis(ai), timeoutPromise]);
     const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
     if (base64Audio) {
-      return Buffer.from(base64Audio, 'base64');
+      return cleanWavAudioBuffer(Buffer.from(base64Audio, 'base64'));
     }
   } catch (err: any) {
     const errMsg = String(err?.message || err);
@@ -678,7 +756,7 @@ async function synthesizeWithGeminiTTS(text: string): Promise<Buffer | null> {
         try {
           const retryRes = await Promise.race([runSynthesis(nextAi), timeoutPromise]);
           const base64 = retryRes.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-          if (base64) return Buffer.from(base64, 'base64');
+          if (base64) return cleanWavAudioBuffer(Buffer.from(base64, 'base64'));
         } catch (retryErr) {
           console.warn('[Gemini TTS Kore Retry Failed]:', retryErr);
         }
@@ -693,7 +771,7 @@ app.get('/api/minski/tts', async (req, res) => {
     const rawText = String(req.query.text || '').trim();
     if (!rawText) return res.status(400).send('Text parameter is required');
 
-    const cacheKey = rawText.toLowerCase().slice(0, 200);
+    const cacheKey = `v3:${rawText.toLowerCase().slice(0, 200)}`;
     if (minskiTtsCache.has(cacheKey)) {
       const cached = minskiTtsCache.get(cacheKey)!;
       res.setHeader('Content-Type', 'audio/wav');
@@ -1956,16 +2034,18 @@ app.post('/api/owner/update-assets', async (req, res) => {
   let newHeroVideoPosition = existing.heroVideoPosition || 'center';
   let newHeroHeightMode = existing.heroHeightMode || 'balanced';
 
-  // Hapus otomatis video lama dari Supabase jika ada video baru yang diunggah
+  // Hapus otomatis video lama dari Supabase hanya jika merupakan file milik bucket sinki-media & bukan aset default yang diproteksi
   const videoToDelete = oldVideoUrlToDelete || (heroVideoUrl && existing.heroVideoUrl && heroVideoUrl !== existing.heroVideoUrl ? existing.heroVideoUrl : null);
   if (videoToDelete && typeof videoToDelete === 'string') {
     try {
-      const cleanPath = videoToDelete.replace('https://tsxclttisxnmvdkwziqx.supabase.co/storage/v1/object/public/sinki-media/', '').split('?')[0];
-      const fn = cleanPath.split('/').pop();
-      const currentFn = heroVideoUrl ? heroVideoUrl.replace('https://tsxclttisxnmvdkwziqx.supabase.co/storage/v1/object/public/sinki-media/', '').split('?')[0].split('/').pop() : '';
-      if (fn && fn !== currentFn && fn !== 'sinki_logo.png' && fn !== 'sinki_chibi.png' && fn !== 'sinki_qris.jpg') {
-        await supabase.storage.from(SUPABASE_BUCKET).remove([cleanPath, fn]);
-        console.log(`[Supabase Storage] Otomatis menghapus video lama: ${fn}`);
+      const cleanPath = extractSupabaseStoragePath(videoToDelete);
+      const fn = cleanPath ? cleanPath.split('/').pop() || '' : '';
+      const currentCleanPath = heroVideoUrl ? extractSupabaseStoragePath(heroVideoUrl) : null;
+      const currentFn = currentCleanPath ? currentCleanPath.split('/').pop() || '' : '';
+      if (cleanPath && fn && fn !== currentFn && !PROTECTED_STORAGE_FILES.has(fn)) {
+        const targets = Array.from(new Set([cleanPath, fn]));
+        await supabase.storage.from(SUPABASE_BUCKET).remove(targets);
+        console.log(`[Supabase Storage] Otomatis menghapus video lama: ${cleanPath}`);
       }
     } catch (removeErr) {
       console.warn('[Supabase Storage Remove Video Notice]:', removeErr);
@@ -2089,7 +2169,49 @@ app.post('/api/owner/update-assets', async (req, res) => {
   });
 });
 
-// POST upload hero video to Supabase storage by Owner
+// POST generate Signed Upload URL for direct browser-to-Supabase video upload (fast & bypasses proxy size/timeout bottlenecks)
+app.post('/api/owner/create-video-upload-url', async (req, res) => {
+  if (!isAuthorized(req)) {
+    return res.status(403).json({ error: 'Akses ditolak: PIN atau Sesi Pemilik tidak valid!' });
+  }
+
+  const rawFilename = String(req.body?.filename || '').trim();
+  const extMatch = rawFilename.match(/\.(mp4|webm|mov|m4v)$/i);
+  const ext = extMatch ? extMatch[1].toLowerCase() : 'mp4';
+  const cleanFilename = `hero_video_${Date.now()}.${ext}`;
+
+  try {
+    const { data, error } = await supabase.storage
+      .from(SUPABASE_BUCKET)
+      .createSignedUploadUrl(cleanFilename, { upsert: true });
+
+    if (error || !data?.signedUrl) {
+      console.error('[Supabase Signed Upload URL Error]:', error);
+      return res.status(500).json({
+        error: error?.message || 'Gagal membuat tautan upload langsung ke Supabase',
+      });
+    }
+
+    const { data: pubData } = supabase.storage
+      .from(SUPABASE_BUCKET)
+      .getPublicUrl(cleanFilename);
+
+    return res.json({
+      success: true,
+      signedUrl: data.signedUrl,
+      token: data.token,
+      path: cleanFilename,
+      publicUrl: pubData.publicUrl,
+    });
+  } catch (err: any) {
+    console.error('[Server Signed Upload URL Exception]:', err);
+    return res.status(500).json({
+      error: err?.message || 'Gagal menyiapkan upload video ke Supabase',
+    });
+  }
+});
+
+// POST upload hero video to Supabase storage by Owner (Fallback route if direct signed upload is blocked)
 app.post(
   '/api/owner/upload-video',
   express.raw({ type: ['video/*', 'application/octet-stream'], limit: '100mb' }),
@@ -2118,7 +2240,7 @@ app.post(
         return res.status(400).json({ error: 'Data video kosong' });
       }
 
-      const { data, error } = await supabase.storage.from(SUPABASE_BUCKET).upload(cleanFilename, buffer, {
+      const { error } = await supabase.storage.from(SUPABASE_BUCKET).upload(cleanFilename, buffer, {
         contentType,
         upsert: true,
       });
@@ -2128,7 +2250,10 @@ app.post(
         return res.status(500).json({ error: error.message });
       }
 
-      const publicUrl = `https://tsxclttisxnmvdkwziqx.supabase.co/storage/v1/object/public/sinki-media/${cleanFilename}`;
+      const { data: pubData } = supabase.storage
+        .from(SUPABASE_BUCKET)
+        .getPublicUrl(cleanFilename);
+      const publicUrl = pubData?.publicUrl || `${SUPABASE_URL}/storage/v1/object/public/${SUPABASE_BUCKET}/${cleanFilename}`;
       console.log(`[Supabase Storage] Berhasil upload video baru: ${cleanFilename} (${buffer.length} bytes)`);
       return res.json({ success: true, url: publicUrl, filename: cleanFilename });
     } catch (err: any) {
@@ -2147,29 +2272,32 @@ app.post('/api/owner/delete-storage-file', async (req, res) => {
   const { path: filePath, paths } = req.body;
   const toDelete: string[] = [];
 
-  const sanitize = (raw: string) => {
-    return raw.replace('https://tsxclttisxnmvdkwziqx.supabase.co/storage/v1/object/public/sinki-media/', '').split('?')[0];
+  const pushIfDeletable = (raw: string) => {
+    const clean = extractSupabaseStoragePath(raw);
+    if (!clean) return;
+    const fn = clean.split('/').pop() || '';
+    if (!fn || PROTECTED_STORAGE_FILES.has(fn)) return;
+    toDelete.push(clean);
   };
 
   if (filePath && typeof filePath === 'string') {
-    const clean = sanitize(filePath);
-    if (clean) toDelete.push(clean);
+    pushIfDeletable(filePath);
   }
 
   if (Array.isArray(paths)) {
     for (const p of paths) {
       if (typeof p === 'string') {
-        const clean = sanitize(p);
-        if (clean) toDelete.push(clean);
+        pushIfDeletable(p);
       }
     }
   }
 
-  if (toDelete.length > 0) {
+  const uniqueTargets = Array.from(new Set(toDelete));
+  if (uniqueTargets.length > 0) {
     try {
-      await supabase.storage.from(SUPABASE_BUCKET).remove(toDelete);
-      console.log(`[Supabase Storage API] Dihapus dari bucket ${SUPABASE_BUCKET}:`, toDelete);
-      return res.json({ success: true, deleted: toDelete });
+      await supabase.storage.from(SUPABASE_BUCKET).remove(uniqueTargets);
+      console.log(`[Supabase Storage API] Dihapus dari bucket ${SUPABASE_BUCKET}:`, uniqueTargets);
+      return res.json({ success: true, deleted: uniqueTargets });
     } catch (err: any) {
       console.error('[Supabase Storage API Delete Error]:', err);
       return res.status(500).json({ error: err?.message || 'Gagal menghapus file dari Supabase' });
@@ -3035,7 +3163,43 @@ ATURAN PERCAKAPAN, REKOMENDASI & LOGIKA HARGA:
    - Kategori 'Viral Hits': Dihitung Rp3.000/ml (misalnya 30 ml = Rp90.000).
    - Kategori 'New & Trending': Dihitung Rp4.000/ml (misalnya 30 ml = Rp120.000).
 5. Panggil fungsi recommendPerfume agar kartu botol resmi tampil di layar Kakak saat rekomendasi siap.
-6. Jika pelanggan memotong atau mengganti topik, tanggapi dengan luwes dan alami.`;
+6. Jika pelanggan memotong atau mengganti topik, tanggapi dengan luwes dan alami.
+7. Berbicaralah dalam Bahasa Indonesia yang jernih, ramah, ceria, dan dengan tempo percakapan normal yang hidup (tidak lambat atau mendayu-dayu).`;
+
+      let liveSession: any = null;
+      const queuedMessages: string[] = [];
+
+      const forwardClientMessage = (rawStr: string) => {
+        if (!liveSession) return;
+        try {
+          const data = JSON.parse(rawStr);
+          if (data.type === 'audio' && data.audio) {
+            liveSession.sendRealtimeInput({
+              audio: { data: data.audio, mimeType: 'audio/pcm;rate=16000' },
+            });
+          } else if (data.type === 'text' && data.text) {
+            liveSession.sendClientContent({
+              turns: [{ role: 'user', parts: [{ text: String(data.text) }] }],
+              turnComplete: true,
+            });
+          } else if (data.type === 'interrupt') {
+            try {
+              liveSession.sendRealtimeInput({ activityStart: {} });
+            } catch {}
+          }
+        } catch (e) {
+          console.warn('[MinSKI Live] Failed to parse client message:', e);
+        }
+      };
+
+      clientWs.on('message', (raw) => {
+        const rawStr = raw.toString();
+        if (!liveSession) {
+          if (queuedMessages.length < 30) queuedMessages.push(rawStr);
+          return;
+        }
+        forwardClientMessage(rawStr);
+      });
 
       const session = await aiClient.live.connect({
         model: 'gemini-3.8-live',
@@ -3071,18 +3235,17 @@ ATURAN PERCAKAPAN, REKOMENDASI & LOGIKA HARGA:
         callbacks: {
           onopen: () => {
             console.log('[MinSKI Live] Gemini Live session opened successfully!');
-            if (clientWs.readyState === WebSocket.OPEN) {
-              clientWs.send(JSON.stringify({ type: 'ready', model: 'gemini-3.8-live', voice: 'Kore' }));
-            }
           },
           onmessage: (message: LiveServerMessage) => {
             if (clientWs.readyState !== WebSocket.OPEN) return;
 
-            // Audio stream (24kHz PCM) and model turn parts
-            // Audio stream (24kHz PCM)
+            // Audio stream (PCM) - forward exact sample rate from mimeType when present
             for (const part of message.serverContent?.modelTurn?.parts ?? []) {
               if (part.inlineData?.data) {
-                clientWs.send(JSON.stringify({ type: 'audio', audio: part.inlineData.data }));
+                const mime = part.inlineData.mimeType || '';
+                const rateMatch = /rate=(\d+)/i.exec(mime);
+                const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+                clientWs.send(JSON.stringify({ type: 'audio', audio: part.inlineData.data, sampleRate }));
               }
             }
 
@@ -3201,27 +3364,14 @@ ATURAN PERCAKAPAN, REKOMENDASI & LOGIKA HARGA:
         },
       });
 
-      clientWs.on('message', (raw) => {
-        try {
-          const data = JSON.parse(raw.toString());
-          if (data.type === 'audio' && data.audio) {
-            session.sendRealtimeInput({
-              audio: { data: data.audio, mimeType: 'audio/pcm;rate=16000' },
-            });
-          } else if (data.type === 'text' && data.text) {
-            session.sendClientContent({
-              turns: [{ role: 'user', parts: [{ text: String(data.text) }] }],
-              turnComplete: true,
-            });
-          } else if (data.type === 'interrupt') {
-            try {
-              session.sendRealtimeInput({ activityStart: {} });
-            } catch {}
-          }
-        } catch (e) {
-          console.warn('[MinSKI Live] Failed to parse client message:', e);
-        }
-      });
+      liveSession = session;
+      if (clientWs.readyState === WebSocket.OPEN) {
+        clientWs.send(JSON.stringify({ type: 'ready', model: 'gemini-3.8-live', voice: 'Kore' }));
+      }
+      while (queuedMessages.length > 0) {
+        const msg = queuedMessages.shift()!;
+        forwardClientMessage(msg);
+      }
 
       clientWs.on('close', () => {
         try {
