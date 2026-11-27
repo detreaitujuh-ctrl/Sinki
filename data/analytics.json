@@ -1,5 +1,5 @@
 {
-  "totalVisits": 242,
+  "totalVisits": 257,
   "uniqueVisitors": 1,
   "startedAt": "2026-10-22T07:28:13.621Z",
   "sources": {
@@ -7,31 +7,31 @@
     "tiktok": 0,
     "whatsapp": 0,
     "facebook": 0,
-    "google": 241,
+    "google": 19,
     "shopee": 0,
     "tokopedia": 0,
     "direct": 0,
-    "other": 1
+    "other": 0
   },
   "devices": {
-    "mobile": 242,
+    "mobile": 19,
     "desktop": 0,
     "tablet": 0
   },
   "os": {
-    "android": 242,
+    "android": 19,
     "ios": 0,
     "windows": 0,
     "mac": 0,
     "other": 0
   },
   "pages": {
-    "Beranda": 52,
+    "Beranda": 6,
     "Top 11 Bestseller": 0,
-    "Katalog Koleksi": 74,
-    "Review Pembeli": 20,
-    "Order VIP": 36,
-    "Racik Aroma": 60
+    "Katalog Koleksi": 4,
+    "Review Pembeli": 2,
+    "Order VIP": 2,
+    "Racik Aroma": 5
   },
   "dailyTrends": {
     "2026-10-22": 20,
@@ -39,7 +39,8 @@
     "2026-10-26": 15,
     "2026-11-04": 90,
     "2026-11-11": 18,
-    "2026-11-14": 242
+    "2026-11-14": 242,
+    "2026-11-27": 19
   },
   "hourlyTrends": [
     0,
@@ -54,13 +55,13 @@
     0,
     0,
     0,
+    4,
+    0,
+    15,
     0,
     0,
-    13,
-    49,
-    39,
-    105,
-    36,
+    0,
+    0,
     0,
     0,
     0,
@@ -68,6 +69,156 @@
     0
   ],
   "recentVisitors": [
+    {
+      "id": "evt_1795764042582_63zf",
+      "timestamp": "2026-11-27T07:20:42.581Z",
+      "source": "Google",
+      "sourceDetail": "Pencarian Google Search",
+      "page": "Beranda",
+      "device": "Mobile",
+      "os": "Android",
+      "path": "/"
+    },
+    {
+      "id": "evt_1795764032881_hn4l",
+      "timestamp": "2026-11-27T07:20:32.881Z",
+      "source": "Google",
+      "sourceDetail": "Pencarian Google Search",
+      "page": "Review Pembeli",
+      "device": "Mobile",
+      "os": "Android",
+      "path": "/"
+    },
+    {
+      "id": "evt_1795764031460_ru2r",
+      "timestamp": "2026-11-27T07:20:31.459Z",
+      "source": "Google",
+      "sourceDetail": "Pencarian Google Search",
+      "page": "Order VIP",
+      "device": "Mobile",
+      "os": "Android",
+      "path": "/"
+    },
+    {
+      "id": "evt_1795763978943_p3na",
+      "timestamp": "2026-11-27T07:19:38.943Z",
+      "source": "Google",
+      "sourceDetail": "Pencarian Google Search",
+      "page": "Racik Aroma",
+      "device": "Mobile",
+      "os": "Android",
+      "path": "/"
+    },
+    {
+      "id": "evt_1795763976945_hms1",
+      "timestamp": "2026-11-27T07:19:36.944Z",
+      "source": "Google",
+      "sourceDetail": "Pencarian Google Search",
+      "page": "Katalog Koleksi",
+      "device": "Mobile",
+      "os": "Android",
+      "path": "/"
+    },
+    {
+      "id": "evt_1795763948289_aawc",
+      "timestamp": "2026-11-27T07:19:08.289Z",
+      "source": "Google",
+      "sourceDetail": "Pencarian Google Search",
+      "page": "Racik Aroma",
+      "device": "Mobile",
+      "os": "Android",
+      "path": "/"
+    },
+    {
+      "id": "evt_1795763943798_yr8j",
+      "timestamp": "2026-11-27T07:19:03.798Z",
+      "source": "Google",
+      "sourceDetail": "Pencarian Google Search",
+      "page": "Beranda",
+      "device": "Mobile",
+      "os": "Android",
+      "path": "/"
+    },
+    {
+      "id": "evt_1795763938746_8ddm",
+      "timestamp": "2026-11-27T07:18:58.746Z",
+      "source": "Google",
+      "sourceDetail": "Pencarian Google Search",
+      "page": "Review Pembeli",
+      "device": "Mobile",
+      "os": "Android",
+      "path": "/"
+    },
+    {
+      "id": "evt_1795763937411_fzq0",
+      "timestamp": "2026-11-27T07:18:57.411Z",
+      "source": "Google",
+      "sourceDetail": "Pencarian Google Search",
+      "page": "Order VIP",
+      "device": "Mobile",
+      "os": "Android",
+      "path": "/"
+    },
+    {
+      "id": "evt_1795763721640_05cl",
+      "timestamp": "2026-11-27T07:15:21.639Z",
+      "source": "Google",
+      "sourceDetail": "Pencarian Google Search",
+      "page": "Racik Aroma",
+      "device": "Mobile",
+      "os": "Android",
+      "path": "/"
+    },
+    {
+      "id": "evt_1795763719864_8tqr",
+      "timestamp": "2026-11-27T07:15:19.863Z",
+      "source": "Google",
+      "sourceDetail": "Pencarian Google Search",
+      "page": "Katalog Koleksi",
+      "device": "Mobile",
+      "os": "Android",
+      "path": "/"
+    },
+    {
+      "id": "evt_1795763702027_m046",
+      "timestamp": "2026-11-27T07:15:02.027Z",
+      "source": "Google",
+      "sourceDetail": "Pencarian Google Search",
+      "page": "Beranda",
+      "device": "Mobile",
+      "os": "Android",
+      "path": "/"
+    },
+    {
+      "id": "evt_1795763699814_bir2",
+      "timestamp": "2026-11-27T07:14:59.814Z",
+      "source": "Google",
+      "sourceDetail": "Pencarian Google Search",
+      "page": "Racik Aroma",
+      "device": "Mobile",
+      "os": "Android",
+      "path": "/"
+    },
+    {
+      "id": "evt_1795763698433_tihc",
+      "timestamp": "2026-11-27T07:14:58.432Z",
+      "source": "Google",
+      "sourceDetail": "Pencarian Google Search",
+      "page": "Katalog Koleksi",
+      "device": "Mobile",
+      "os": "Android",
+      "path": "/"
+    },
+    {
+      "id": "evt_1795763695367_6j23",
+      "timestamp": "2026-11-27T07:14:55.367Z",
+      "source": "Google",
+      "sourceDetail": "Pencarian Google Search",
+      "page": "Beranda",
+      "device": "Mobile",
+      "os": "Android",
+      "path": "/"
+    },
     {
       "id": "evt_1794655293274_5b7f",
       "timestamp": "2026-11-14T11:21:33.274Z",
@@ -414,156 +565,6 @@
       "source": "Google",
       "sourceDetail": "Pencarian Google Search",
       "page": "Katalog Koleksi",
-      "device": "Mobile",
-      "os": "Android",
-      "path": "/"
-    },
-    {
-      "id": "evt_1793799774308_srdx",
-      "timestamp": "2026-11-04T13:42:54.308Z",
-      "source": "Google",
-      "sourceDetail": "Pencarian Google Search",
-      "page": "Racik Aroma",
-      "device": "Mobile",
-      "os": "Android",
-      "path": "/"
-    },
-    {
-      "id": "evt_1793799772463_wec9",
-      "timestamp": "2026-11-04T13:42:52.463Z",
-      "source": "Google",
-      "sourceDetail": "Pencarian Google Search",
-      "page": "Katalog Koleksi",
-      "device": "Mobile",
-      "os": "Android",
-      "path": "/"
-    },
-    {
-      "id": "evt_1793799771025_rh7v",
-      "timestamp": "2026-11-04T13:42:51.025Z",
-      "source": "Google",
-      "sourceDetail": "Pencarian Google Search",
-      "page": "Racik Aroma",
-      "device": "Mobile",
-      "os": "Android",
-      "path": "/"
-    },
-    {
-      "id": "evt_1793799768827_zos2",
-      "timestamp": "2026-11-04T13:42:48.826Z",
-      "source": "Google",
-      "sourceDetail": "Pencarian Google Search",
-      "page": "Order VIP",
-      "device": "Mobile",
-      "os": "Android",
-      "path": "/"
-    },
-    {
-      "id": "evt_1793799745356_c6kr",
-      "timestamp": "2026-11-04T13:42:25.356Z",
-      "source": "Google",
-      "sourceDetail": "Pencarian Google Search",
-      "page": "Review Pembeli",
-      "device": "Mobile",
-      "os": "Android",
-      "path": "/"
-    },
-    {
-      "id": "evt_1793799743956_qf5w",
-      "timestamp": "2026-11-04T13:42:23.956Z",
-      "source": "Google",
-      "sourceDetail": "Pencarian Google Search",
-      "page": "Order VIP",
-      "device": "Mobile",
-      "os": "Android",
-      "path": "/"
-    },
-    {
-      "id": "evt_1793799742545_nm92",
-      "timestamp": "2026-11-04T13:42:22.545Z",
-      "source": "Google",
-      "sourceDetail": "Pencarian Google Search",
-      "page": "Racik Aroma",
-      "device": "Mobile",
-      "os": "Android",
-      "path": "/"
-    },
-    {
-      "id": "evt_1793799740415_y941",
-      "timestamp": "2026-11-04T13:42:20.415Z",
-      "source": "Google",
-      "sourceDetail": "Pencarian Google Search",
-      "page": "Katalog Koleksi",
-      "device": "Mobile",
-      "os": "Android",
-      "path": "/"
-    },
-    {
-      "id": "evt_1793022927537_wm2y",
-      "timestamp": "2026-10-26T13:55:27.537Z",
-      "source": "Google",
-      "sourceDetail": "Pencarian Google Search",
-      "page": "Beranda",
-      "device": "Mobile",
-      "os": "Android",
-      "path": "/"
-    },
-    {
-      "id": "evt_1793022866518_a9fo",
-      "timestamp": "2026-10-26T13:54:26.518Z",
-      "source": "Google",
-      "sourceDetail": "Pencarian Google Search",
-      "page": "Katalog Koleksi",
-      "device": "Mobile",
-      "os": "Android",
-      "path": "/"
-    },
-    {
-      "id": "evt_1792739933804_lu25",
-      "timestamp": "2026-10-23T07:18:53.804Z",
-      "source": "Google",
-      "sourceDetail": "Pencarian Google Search",
-      "page": "Beranda",
-      "device": "Mobile",
-      "os": "Android",
-      "path": "/"
-    },
-    {
-      "id": "evt_1792739901498_xkat",
-      "timestamp": "2026-10-23T07:18:21.498Z",
-      "source": "Google",
-      "sourceDetail": "Pencarian Google Search",
-      "page": "Top 11 Bestseller",
-      "device": "Mobile",
-      "os": "Android",
-      "path": "/"
-    },
-    {
-      "id": "evt_1792739879971_1xkv",
-      "timestamp": "2026-10-23T07:17:59.971Z",
-      "source": "Google",
-      "sourceDetail": "Pencarian Google Search",
-      "page": "Order VIP",
-      "device": "Mobile",
-      "os": "Android",
-      "path": "/"
-    },
-    {
-      "id": "evt_1792655889631_uqsx",
-      "timestamp": "2026-10-22T07:58:09.631Z",
-      "source": "Google",
-      "sourceDetail": "Pencarian Google Search",
-      "page": "Review Pembeli",
-      "device": "Mobile",
-      "os": "Android",
-      "path": "/"
-    },
-    {
-      "id": "evt_1792655845310_yfjd",
-      "timestamp": "2026-10-22T07:57:25.310Z",
-      "source": "Google",
-      "sourceDetail": "Pencarian Google Search",
-      "page": "Order VIP",
       "device": "Mobile",
       "os": "Android",
       "path": "/"

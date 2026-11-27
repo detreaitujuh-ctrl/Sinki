@@ -652,7 +652,7 @@ const getAssets = (): AssetsData => {
 // MinSKI Official Gemini TTS (Voice: Kore - High-Fidelity Audio from Google Gemini)
 const minskiTtsCache = new Map<string, Buffer>();
 
-// Soft peak limiter & silence trimmer for unary WAV (24kHz mono 16-bit PCM)
+// Soft peak limiter, trailing static-burst remover, de-clicker & silence trimmer for unary WAV (24kHz mono 16-bit PCM)
 function cleanWavAudioBuffer(wavBuf: Buffer): Buffer {
   if (!wavBuf || wavBuf.length <= 44 || wavBuf.subarray(0, 4).toString('ascii') !== 'RIFF') {
     return wavBuf;
@@ -661,34 +661,117 @@ function cleanWavAudioBuffer(wavBuf: Buffer): Buffer {
   const totalSamples = Math.floor((wavBuf.length - dataOffset) / 2);
   if (totalSamples < 480) return wavBuf;
 
-  let peak = 0;
-  let firstActive = 0;
-  let lastActive = totalSamples - 1;
-  const SILENCE_THRESH = 180; // ~0.0055 amplitude
-
+  const samples = new Float32Array(totalSamples);
   for (let i = 0; i < totalSamples; i++) {
-    const val = Math.abs(wavBuf.readInt16LE(dataOffset + i * 2));
-    if (val > peak) peak = val;
+    samples[i] = wavBuf.readInt16LE(dataOffset + i * 2) / 32768.0;
   }
-  while (firstActive < totalSamples - 1 && Math.abs(wavBuf.readInt16LE(dataOffset + firstActive * 2)) < SILENCE_THRESH) {
+
+  // 1. De-click isolated 1-sample and 2-sample digital spikes
+  for (let i = 1; i < totalSamples - 1; i++) {
+    const prev = samples[i - 1];
+    const curr = samples[i];
+    const next = samples[i + 1];
+    const d1 = curr - prev;
+    const d2 = curr - next;
+    if (Math.abs(d1) > 0.35 && Math.abs(d2) > 0.35 && d1 * d2 > 0) {
+      samples[i] = (prev + next) * 0.5;
+    } else if (i < totalSamples - 2) {
+      const next2 = samples[i + 2];
+      const e1 = curr - prev;
+      const e2 = next - next2;
+      if (Math.abs(e1) > 0.45 && Math.abs(e2) > 0.45 && e1 * e2 > 0 && Math.abs(curr - next) < 0.35) {
+        samples[i] = prev + (next2 - prev) * 0.3333;
+        samples[i + 1] = prev + (next2 - prev) * 0.6667;
+      }
+    }
+  }
+
+  // 2. Detect & drop post-silence trailing static/crackle bursts (even with internal zero dropouts)
+  const BLOCK = 480; // 20ms at 24kHz
+  const numBlocks = Math.floor(totalSamples / BLOCK);
+  let effectiveEndSample = totalSamples - 1;
+  if (numBlocks > 12) {
+    const blockRms = new Float32Array(numBlocks);
+    const blockJumpRatio = new Float32Array(numBlocks);
+    for (let b = 0; b < numBlocks; b++) {
+      let sumSq = 0;
+      let highJumps = 0;
+      const base = b * BLOCK;
+      for (let k = 0; k < BLOCK; k++) {
+        const s = samples[base + k];
+        sumSq += s * s;
+        if (k > 0 && Math.abs(s - samples[base + k - 1]) > 0.30) {
+          highJumps++;
+        }
+      }
+      blockRms[b] = Math.sqrt(sumSq / BLOCK);
+      blockJumpRatio[b] = highJumps / BLOCK;
+    }
+
+    // Scan the last ~1.8s (90 blocks) for a >=80ms silent gap followed by short noisy crackle bursts
+    let activeBlocksEnd = numBlocks;
+    const minSearchBlock = Math.max(8, numBlocks - 90);
+    let idx = numBlocks - 1;
+    while (idx >= minSearchBlock) {
+      if (blockRms[idx] < 0.008) {
+        const gapEnd = idx;
+        while (idx >= minSearchBlock && blockRms[idx] < 0.008) {
+          idx--;
+        }
+        const gapStart = idx + 1;
+        const gapLen = gapEnd - gapStart + 1;
+        if (gapLen >= 4) {
+          let nonSilentCount = 0;
+          let sumJump = 0;
+          let maxJump = 0;
+          for (let j = gapEnd + 1; j < activeBlocksEnd; j++) {
+            if (blockRms[j] >= 0.008) {
+              nonSilentCount++;
+              sumJump += blockJumpRatio[j];
+              if (blockJumpRatio[j] > maxJump) maxJump = blockJumpRatio[j];
+            }
+          }
+          const avgJump = nonSilentCount > 0 ? sumJump / nonSilentCount : 0;
+          if (nonSilentCount > 0 && nonSilentCount <= 35 && (avgJump > 0.025 || maxJump > 0.06)) {
+            activeBlocksEnd = gapStart;
+            effectiveEndSample = Math.max(0, gapStart * BLOCK - 1);
+          } else {
+            break;
+          }
+        }
+      } else {
+        idx--;
+      }
+    }
+  }
+
+  const SILENCE_THRESH = 0.0055;
+  let firstActive = 0;
+  let lastActive = effectiveEndSample;
+  while (firstActive < effectiveEndSample && Math.abs(samples[firstActive]) < SILENCE_THRESH) {
     firstActive++;
   }
-  while (lastActive > firstActive && Math.abs(wavBuf.readInt16LE(dataOffset + lastActive * 2)) < SILENCE_THRESH) {
+  while (lastActive > firstActive && Math.abs(samples[lastActive]) < SILENCE_THRESH) {
     lastActive--;
   }
 
-  // Keep slight 60ms breathing room (~1440 samples at 24kHz)
-  const padSamples = 1440;
+  // Keep gentle 45ms breathing room (~1080 samples at 24kHz)
+  const padSamples = 1080;
   const trimStart = Math.max(0, firstActive - padSamples);
-  const trimEnd = Math.min(totalSamples - 1, lastActive + padSamples);
+  const trimEnd = Math.min(effectiveEndSample, lastActive + padSamples);
   const outSamples = Math.max(1, trimEnd - trimStart + 1);
 
-  const TARGET_PEAK = 28800; // ~0.88 full-scale to prevent harsh clipping
+  let peak = 0;
+  for (let i = 0; i < outSamples; i++) {
+    const abs = Math.abs(samples[trimStart + i]);
+    if (abs > peak) peak = abs;
+  }
+  const TARGET_PEAK = 0.88;
   const scale = peak > TARGET_PEAK ? TARGET_PEAK / peak : 1;
 
-  if (scale === 1 && trimStart === 0 && outSamples === totalSamples) {
-    return wavBuf;
-  }
+  // Apply 4ms fade-in and 16ms fade-out to eliminate edge pops
+  const fadeIn = Math.min(96, outSamples);
+  const fadeOut = Math.min(384, outSamples);
 
   const outDataBytes = outSamples * 2;
   const outBuf = Buffer.allocUnsafe(44 + outDataBytes);
@@ -697,9 +780,11 @@ function cleanWavAudioBuffer(wavBuf: Buffer): Buffer {
   outBuf.writeUInt32LE(outDataBytes, 40);
 
   for (let i = 0; i < outSamples; i++) {
-    const raw = wavBuf.readInt16LE(dataOffset + (trimStart + i) * 2);
-    const scaled = Math.max(-32767, Math.min(32767, Math.round(raw * scale)));
-    outBuf.writeInt16LE(scaled, dataOffset + i * 2);
+    let val = samples[trimStart + i] * scale;
+    if (i < fadeIn) val *= i / fadeIn;
+    if (i >= outSamples - fadeOut) val *= (outSamples - 1 - i) / fadeOut;
+    const pcm = Math.max(-32767, Math.min(32767, Math.round(val * 32767)));
+    outBuf.writeInt16LE(pcm, dataOffset + i * 2);
   }
   return outBuf;
 }
@@ -771,7 +856,7 @@ app.get('/api/minski/tts', async (req, res) => {
     const rawText = String(req.query.text || '').trim();
     if (!rawText) return res.status(400).send('Text parameter is required');
 
-    const cacheKey = `v3:${rawText.toLowerCase().slice(0, 200)}`;
+    const cacheKey = `v5:${rawText.toLowerCase().slice(0, 200)}`;
     if (minskiTtsCache.has(cacheKey)) {
       const cached = minskiTtsCache.get(cacheKey)!;
       res.setHeader('Content-Type', 'audio/wav');

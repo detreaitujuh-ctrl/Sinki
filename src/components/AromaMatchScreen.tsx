@@ -136,25 +136,168 @@ function resolveMatchCategoryKey(
 const DEFAULT_MINSKI_GREETING =
   'Hai Kak! Kenalin, aku MinSKI. Mau aroma segar atau manis mewah yang bikin si dia nempel terus? Ceritain wangi impianmu yuk!';
 
-// Audio Processing Helper: Resample any input rate down to 16kHz
+// Audio Processing Helper: Linear-interpolated resample down to 16kHz (eliminates box-average aliasing)
 function resampleTo16k(inputData: Float32Array, inputSampleRate: number): Float32Array {
   if (inputSampleRate === 16000) return inputData;
   const ratio = inputSampleRate / 16000;
-  const newLength = Math.round(inputData.length / ratio);
+  const newLength = Math.max(1, Math.round(inputData.length / ratio));
   const result = new Float32Array(newLength);
+  const lastIdx = inputData.length - 1;
   for (let i = 0; i < newLength; i++) {
-    const start = Math.floor(i * ratio);
-    const end = Math.floor((i + 1) * ratio);
-    let sum = 0;
-    let count = 0;
-    for (let j = start; j < end && j < inputData.length; j++) {
-      sum += inputData[j];
-      count++;
-    }
-    result[i] = count > 0 ? sum / count : inputData[start] || 0;
+    const pos = i * ratio;
+    const idx = Math.floor(pos);
+    const frac = pos - idx;
+    const s0 = inputData[idx] ?? 0;
+    const s1 = idx < lastIdx ? inputData[idx + 1] : s0;
+    result[i] = s0 + frac * (s1 - s0);
   }
   return result;
 }
+
+// Continuous-phase linear resampler for fallback AudioBufferSourceNode path
+function resampleLinearToContextRate(
+  inputData: Float32Array,
+  inputRate: number,
+  outputRate: number,
+  prevSampleRef: React.MutableRefObject<number>
+): Float32Array {
+  if (inputData.length === 0) return inputData;
+  if (inputRate === outputRate) {
+    prevSampleRef.current = inputData[inputData.length - 1];
+    return inputData;
+  }
+  const ratio = inputRate / outputRate;
+  const outLength = Math.max(1, Math.round(inputData.length / ratio));
+  const out = new Float32Array(outLength);
+  const lastIdx = inputData.length - 1;
+  for (let i = 0; i < outLength; i++) {
+    const pos = i * ratio;
+    const idx = Math.floor(pos);
+    const frac = pos - idx;
+    const s0 = idx === 0 && pos < 0.5 ? prevSampleRef.current : (inputData[idx] ?? 0);
+    const s1 = idx < lastIdx ? inputData[idx + 1] : inputData[lastIdx];
+    out[i] = s0 + frac * (s1 - s0);
+  }
+  prevSampleRef.current = inputData[lastIdx];
+  return out;
+}
+
+// Continuous Ring-Buffer AudioWorkletProcessor (eliminates chunk-boundary crackles & main-thread jitter)
+const MINSKI_PCM_WORKLET_CODE = `
+class MinskiPcmStreamProcessor extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.capacity = 24000 * 14; // ~14s circular buffer
+    this.ring = new Float32Array(this.capacity);
+    this.writePos = 0;
+    this.readPos = 0;
+    this.available = 0;
+    this.inputRate = 24000;
+    this.started = false;
+    this.lastOut = 0;
+    this.gain = 0.58;
+    this.fadeSamples = 0;
+    this.port.onmessage = (e) => {
+      const msg = e.data;
+      if (!msg) return;
+      if (msg.type === 'clear') {
+        this.writePos = 0;
+        this.readPos = 0;
+        this.available = 0;
+        this.started = false;
+        this.lastOut = 0;
+        this.port.postMessage({ type: 'state', playing: false });
+        return;
+      }
+      if (msg.type === 'gain' && typeof msg.value === 'number') {
+        this.gain = msg.value;
+        return;
+      }
+      if (msg.type === 'push' && msg.samples) {
+        if (typeof msg.sampleRate === 'number' && msg.sampleRate >= 8000 && msg.sampleRate <= 48000) {
+          this.inputRate = msg.sampleRate;
+        }
+        const chunk = msg.samples;
+        const len = chunk.length;
+        for (let i = 0; i < len; i++) {
+          if (this.available >= this.capacity) {
+            // Drop oldest sample if ring buffer overflows
+            this.readPos = (this.readPos + 1) % this.capacity;
+            this.available--;
+          }
+          this.ring[this.writePos] = chunk[i];
+          this.writePos = (this.writePos + 1) % this.capacity;
+          this.available++;
+        }
+      }
+    };
+  }
+
+  process(_inputs, outputs) {
+    const out = outputs[0][0];
+    if (!out) return true;
+    const prebufferSamples = Math.floor(this.inputRate * 0.085); // 85ms smooth jitter cushion
+    if (!this.started) {
+      if (this.available < prebufferSamples) {
+        out.fill(0);
+        return true;
+      }
+      this.started = true;
+      this.fadeSamples = Math.floor(sampleRate * 0.004); // 4ms soft attack
+      this.port.postMessage({ type: 'state', playing: true });
+    }
+
+    const step = this.inputRate / sampleRate;
+    for (let i = 0; i < out.length; i++) {
+      if (this.available < 2) {
+        // Gentle tail decay to zero if stream finishes/empties
+        this.lastOut *= 0.85;
+        out[i] = this.lastOut * this.gain;
+        if (Math.abs(this.lastOut) < 0.0002) {
+          this.lastOut = 0;
+          if (this.started) {
+            this.started = false;
+            this.readPos = this.writePos;
+            this.available = 0;
+            this.port.postMessage({ type: 'state', playing: false });
+          }
+        }
+        continue;
+      }
+
+      const idx0 = Math.floor(this.readPos) % this.capacity;
+      const idx1 = (idx0 + 1) % this.capacity;
+      const frac = this.readPos - Math.floor(this.readPos);
+      const s0 = this.ring[idx0];
+      const s1 = this.ring[idx1];
+      let val = s0 + frac * (s1 - s0);
+
+      if (this.fadeSamples > 0) {
+        const totalFade = Math.max(1, Math.floor(sampleRate * 0.004));
+        const prog = (totalFade - this.fadeSamples) / totalFade;
+        val *= prog;
+        this.fadeSamples--;
+      }
+
+      this.lastOut = val;
+      out[i] = val * this.gain;
+
+      const prevInt = Math.floor(this.readPos);
+      this.readPos += step;
+      const newInt = Math.floor(this.readPos);
+      const consumed = newInt - prevInt;
+      if (consumed > 0) {
+        this.available = Math.max(0, this.available - consumed);
+      }
+      if (this.readPos >= this.capacity) {
+        this.readPos -= this.capacity;
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('minski-pcm-stream', MinskiPcmStreamProcessor);
+`;
 
 // Convert Float32 [-1, 1] to 16-bit PCM little-endian
 function float32ToInt16PCM(float32: Float32Array): Int16Array {
@@ -294,6 +437,12 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
   const pendingOddByteRef = useRef<number | null>(null);
   const pendingPcmQueueRef = useRef<Array<{ audio: string; sampleRate: number }>>([]);
   const isResumingOutputCtxRef = useRef<boolean>(false);
+  const workletNodeRef = useRef<AudioWorkletNode | null>(null);
+  const workletReadyRef = useRef<boolean>(false);
+  const workletLoadingRef = useRef<boolean>(false);
+  const workletFailedRef = useRef<boolean>(false);
+  const workletBlobUrlRef = useRef<string | null>(null);
+  const lastFallbackSampleRef = useRef<number>(0);
 
   const onShowToastRef = useRef(onShowToast);
   useEffect(() => {
@@ -346,6 +495,13 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
     pendingOddByteRef.current = null;
     pendingPcmQueueRef.current = [];
     isResumingOutputCtxRef.current = false;
+    lastFallbackSampleRef.current = 0;
+
+    if (workletNodeRef.current) {
+      try {
+        workletNodeRef.current.port.postMessage({ type: 'clear' });
+      } catch {}
+    }
 
     if (outputAudioCtxRef.current) {
       nextPlaybackTimeRef.current = outputAudioCtxRef.current.currentTime;
@@ -629,6 +785,22 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
       inputAudioCtxRef.current = null;
     }
 
+    if (workletNodeRef.current) {
+      try {
+        workletNodeRef.current.port.postMessage({ type: 'clear' });
+        workletNodeRef.current.disconnect();
+      } catch {}
+      workletNodeRef.current = null;
+    }
+    workletReadyRef.current = false;
+    workletLoadingRef.current = false;
+    if (workletBlobUrlRef.current) {
+      try {
+        URL.revokeObjectURL(workletBlobUrlRef.current);
+      } catch {}
+      workletBlobUrlRef.current = null;
+    }
+
     if (outputAudioCtxRef.current) {
       try {
         outputAudioCtxRef.current.close();
@@ -653,7 +825,7 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
     isSpeakingRef.current = false;
   }, [stopAllAudio, stopSpeechRecognitionFallback]);
 
-  // Play audio chunk from Gemini Live (PCM16) with single audio lock, native AudioContext rate & jitter guard
+  // Play audio chunk from Gemini Live (PCM16) via continuous AudioWorklet ring buffer (with continuous-resampling fallback)
   const schedule24kPcmChunk = useCallback((base64Audio: string, chunkSampleRate = 24000) => {
     if (isMutedRef.current) return;
     if (Date.now() < suppressLiveAudioUntilRef.current) return;
@@ -679,7 +851,7 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
 
     const ctx = outputAudioCtxRef.current;
 
-    // Tunggu AudioContext benar-benar 'running' sebelum menjadwalkan chunk agar tidak menumpuk di currentTime=0
+    // Tunggu AudioContext benar-benar 'running' sebelum memproses chunk
     if (ctx.state === 'suspended') {
       pendingPcmQueueRef.current.push({ audio: base64Audio, sampleRate: validRate });
       if (!isResumingOutputCtxRef.current) {
@@ -700,8 +872,99 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
       return;
     }
 
+    // 1. Primary path: Continuous Ring-Buffer AudioWorklet (Zero chunk boundaries, zero main-thread clicks)
+    const canUseWorklet =
+      typeof window !== 'undefined' &&
+      !workletFailedRef.current &&
+      Boolean(ctx.audioWorklet) &&
+      typeof AudioWorkletNode !== 'undefined';
+
+    if (canUseWorklet && !workletReadyRef.current) {
+      pendingPcmQueueRef.current.push({ audio: base64Audio, sampleRate: validRate });
+      if (!workletLoadingRef.current) {
+        workletLoadingRef.current = true;
+        const blob = new Blob([MINSKI_PCM_WORKLET_CODE], { type: 'application/javascript' });
+        const url = URL.createObjectURL(blob);
+        workletBlobUrlRef.current = url;
+        ctx.audioWorklet
+          .addModule(url)
+          .then(() => {
+            workletLoadingRef.current = false;
+            if (!outputAudioCtxRef.current || outputAudioCtxRef.current !== ctx) return;
+            const node = new AudioWorkletNode(ctx, 'minski-pcm-stream', {
+              numberOfInputs: 0,
+              numberOfOutputs: 1,
+              outputChannelCount: [1],
+            });
+            node.port.postMessage({ type: 'gain', value: MINSKI_VOICE_VOLUME });
+            node.port.onmessage = (ev) => {
+              if (ev.data?.type === 'state') {
+                const playing = Boolean(ev.data.playing);
+                setIsSpeaking(playing);
+                isSpeakingRef.current = playing;
+                if (playing) {
+                  speakingStartTimeRef.current = Date.now();
+                } else {
+                  echoGuardUntilRef.current = Date.now() + 180;
+                }
+              }
+            };
+            node.connect(ctx.destination);
+            workletNodeRef.current = node;
+            workletReadyRef.current = true;
+
+            const queued = pendingPcmQueueRef.current.splice(0);
+            for (const item of queued) {
+              schedule24kPcmChunk(item.audio, item.sampleRate);
+            }
+          })
+          .catch((err) => {
+            console.warn('[MinSKI AudioWorklet fallback]:', err);
+            workletLoadingRef.current = false;
+            workletFailedRef.current = true;
+            const queued = pendingPcmQueueRef.current.splice(0);
+            for (const item of queued) {
+              schedule24kPcmChunk(item.audio, item.sampleRate);
+            }
+          });
+      }
+      return;
+    }
+
     const float32Data = base64ToPcmFloat32(base64Audio, pendingOddByteRef);
     if (!float32Data || float32Data.length === 0) return;
+
+    // De-click rare isolated 1-sample digital spikes in Live PCM stream
+    for (let i = 1; i < float32Data.length - 1; i++) {
+      const prev = float32Data[i - 1];
+      const curr = float32Data[i];
+      const next = float32Data[i + 1];
+      const d1 = curr - prev;
+      const d2 = curr - next;
+      if (Math.abs(d1) > 0.40 && Math.abs(d2) > 0.40 && d1 * d2 > 0) {
+        float32Data[i] = (prev + next) * 0.5;
+      }
+    }
+
+    if (workletReadyRef.current && workletNodeRef.current) {
+      if (speakingEndDebounceRef.current) {
+        clearTimeout(speakingEndDebounceRef.current);
+        speakingEndDebounceRef.current = null;
+      }
+      workletNodeRef.current.port.postMessage(
+        { type: 'push', samples: float32Data, sampleRate: validRate },
+        [float32Data.buffer]
+      );
+      return;
+    }
+
+    // 2. Fallback path: Continuous-phase linear resampled to ctx.sampleRate (avoids WebAudio per-chunk resampler reset crackle)
+    const resampledToCtx = resampleLinearToContextRate(
+      float32Data,
+      validRate,
+      ctx.sampleRate,
+      lastFallbackSampleRef
+    );
 
     const currentTime = ctx.currentTime;
     const INITIAL_JITTER_LEAD = 0.11;
@@ -718,16 +981,15 @@ export const AromaMatchScreen: React.FC<AromaMatchScreenProps> = ({
       }
     }
 
-    // Soft 2ms fade-in ONLY after silence/jitter gap to prevent harsh clicks without dulling continuous speech
-    if (isFreshOrRecovered && float32Data.length > 4) {
-      const fadeSamples = Math.min(Math.floor(validRate * 0.002), float32Data.length);
+    if (isFreshOrRecovered && resampledToCtx.length > 4) {
+      const fadeSamples = Math.min(Math.floor(ctx.sampleRate * 0.003), resampledToCtx.length);
       for (let i = 0; i < fadeSamples; i++) {
-        float32Data[i] *= i / fadeSamples;
+        resampledToCtx[i] *= i / fadeSamples;
       }
     }
 
-    const audioBuffer = ctx.createBuffer(1, float32Data.length, validRate);
-    audioBuffer.getChannelData(0).set(float32Data);
+    const audioBuffer = ctx.createBuffer(1, resampledToCtx.length, ctx.sampleRate);
+    audioBuffer.getChannelData(0).set(resampledToCtx);
 
     const source = ctx.createBufferSource();
     source.buffer = audioBuffer;
